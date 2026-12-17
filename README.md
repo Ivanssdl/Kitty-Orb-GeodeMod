@@ -40,3 +40,14 @@ Official getting-started guide: https://docs.geode-sdk.org/
 ## Important
 
 The planned behavior needs custom gameplay code and compatibility testing in Geometry Dash 2.2081. A texture or editor object alone does not implement the movement mechanic. No compiled `.geode` release is available yet.
+
+## Platform build targets
+
+The GitHub Actions workflow builds:
+- Windows (Win64)
+- macOS
+- iOS
+- Android 32-bit (ARMv7)
+- Android 64-bit (ARM64)
+
+The official Geode build action currently documents these targets. It does not list a desktop Linux target, so Linux desktop support is not claimed. Ubuntu runners are used to compile the Android builds.
