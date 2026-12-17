@@ -1,0 +1,11 @@
+{
+  "geode": "5.11.2",
+  "gd": {
+    "win": "2.2081"
+  },
+  "id": "ivanssdl.kitty-orb",
+  "name": "Kitty Orb",
+  "version": "v0.1.0",
+  "developer": "Ivanssdl",
+  "description": "A custom neon cat orb for Geometry Dash."
+}
