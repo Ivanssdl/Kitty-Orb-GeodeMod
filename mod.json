@@ -8,7 +8,7 @@
   },
   "id": "ivanssdl.kitty-orb",
   "name": "Kitty Orb",
-  "version": "v0.2.0",
+  "version": "v0.3.0",
   "developer": "Ivanssdl",
-  "description": "Adds the Kitty Orb custom ring to the Geometry Dash editor. Visual and movement behavior are in development."
+  "description": "Registers Kitty Orb as a custom ring in the Geometry Dash editor. Custom appearance and movement are still in development."
 }
