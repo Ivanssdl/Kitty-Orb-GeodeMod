@@ -8,7 +8,7 @@
   },
   "id": "ivanssdl.kitty-orb",
   "name": "Kitty Orb",
-  "version": "v0.1.0",
+  "version": "v0.2.0",
   "developer": "Ivanssdl",
-  "description": "A custom neon cat orb for Geometry Dash."
+  "description": "Adds the Kitty Orb custom ring to the Geometry Dash editor. Visual and movement behavior are in development."
 }

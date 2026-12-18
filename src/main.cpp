@@ -1,17 +1,26 @@
 #include <Geode/Geode.hpp>
-#include <Geode/modify/MenuLayer.hpp>
+#include "vendor/game-objects-factory/main.hpp"
+#include "vendor/game-objects-factory/impl.hpp"
 
 using namespace geode::prelude;
 
-// First loading check: this hook confirms that the mod is loaded by Geode.
-// The actual custom orb and its gameplay behavior will be implemented next.
-class $modify(KittyOrbMenuLayer, MenuLayer) {
-    bool init() {
-        if (!MenuLayer::init()) {
-            return false;
+// Kitty Orb editor registration.
+// The factory registers the custom ID in the editor's ring/orb tab and
+// keeps the object's custom ID when saving/loading a level.
+$execute {
+    auto config = GameObjectsFactory::createRingConfig(
+        UNIQ_ID("ivanssdl-kitty-orb"),
+        "d_ball_06_001.png",
+        [](EnhancedGameObject* object, PlayerObject* player) {
+            // Temporary activation placeholder: the custom movement mechanic
+            // will replace this after the editor object is verified in-game.
+            log::info("Kitty Orb activated: object={}, player={}", object, player);
         }
+    );
 
-        log::info("Kitty Orb v0.1.0 loaded!");
-        return true;
+    if (config) {
+        config->tab(5)->insertIndex(16);
+        GameObjectsFactory::registerGameObject(config);
+        log::info("Kitty Orb custom editor object registered.");
     }
-};
+}
