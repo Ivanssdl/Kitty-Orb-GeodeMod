@@ -14,7 +14,8 @@ inline constexpr unsigned int __gmobfctr____fnv1a_hash(const char* str) {
     }
     return hash;
 }
-#define UNIQ_ID(string) (10000 + (__gmobfctr____fnv1a_hash(#string) % 90000))
+// Keep custom IDs well above vanilla Geometry Dash object IDs.
+#define UNIQ_ID(string) (200000 + (__gmobfctr____fnv1a_hash(#string) % 800000))
 
 /*
 Example usage:
