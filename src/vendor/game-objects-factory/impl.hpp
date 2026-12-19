@@ -200,6 +200,13 @@ class $modify(GameObjectFactoryExt, GameObject) {
                 object->initWithSpriteFrameName(config->m_spriteFrame.c_str());
             }
 
+            // Apply visual cleanup after the inherited orb has created all
+            // of its color/detail sprites and after the custom frame is set.
+            // Doing this in customSetup is too early: addColorSprite runs later.
+            if (object->m_colorSprite) {
+                object->m_colorSprite->setVisible(false);
+            }
+
             object->m_objectID = p0;
             return object;
         }
