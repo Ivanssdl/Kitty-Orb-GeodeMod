@@ -4,42 +4,43 @@
 
 using namespace geode::prelude;
 
-// Load the standalone PNG as a Cocos sprite frame before the factory uses it.
-// GameObjectsFactory::createRingConfig expects a registered sprite-frame name,
-// not merely a PNG file sitting in the resources directory.
+// Keep the editor object registered even if the custom PNG cannot be loaded.
 $execute {
+    bool customTextureReady = false;
     auto texturePath = (Mod::get()->getResourcesDir() / "kitty-orb.png").string();
+
     auto texture = CCTextureCache::sharedTextureCache()->addImage(texturePath.c_str(), false);
+    if (texture) {
+        auto size = texture->getContentSize();
+        auto frame = CCSpriteFrame::createWithTexture(
+            texture,
+            CCRectMake(0.f, 0.f, size.width, size.height)
+        );
 
-    if (!texture) {
-        log::error("Kitty Orb texture could not be loaded from: {}", texturePath);
-        return;
+        if (frame) {
+            CCSpriteFrameCache::get()->addSpriteFrame(frame, "kitty-orb.png");
+            customTextureReady = true;
+            log::info("Kitty Orb custom texture loaded: {}", texturePath);
+        }
     }
 
-    auto size = texture->getContentSize();
-    auto frame = CCSpriteFrame::createWithTexture(
-        texture,
-        CCRectMake(0.f, 0.f, size.width, size.height)
-    );
-
-    if (!frame) {
-        log::error("Kitty Orb sprite frame could not be created.");
-        return;
+    if (!customTextureReady) {
+        log::warn("Kitty Orb PNG could not be loaded; using fallback texture. Path: {}", texturePath);
     }
-
-    CCSpriteFrameCache::get()->addSpriteFrame(frame, "kitty-orb.png");
 
     auto config = GameObjectsFactory::createRingConfig(
         UNIQ_ID("ivanssdl-kitty-orb"),
-        "kitty-orb.png",
+        customTextureReady ? "kitty-orb.png" : "d_ball_06_001.png",
         [](EnhancedGameObject* object, PlayerObject* player) {
-            // Movement behavior will be added separately.
+            // Custom movement behavior will be added after the orb is visible and verified.
             log::info("Kitty Orb touched. object={}, player={}", object, player);
         }
     );
 
     if (config) {
         GameObjectsFactory::registerGameObject(config);
-        log::info("Kitty Orb registered with its custom texture.");
+        log::info("Kitty Orb registered. Custom texture: {}", customTextureReady);
+    } else {
+        log::error("Kitty Orb registration failed: ring config is null.");
     }
 }
