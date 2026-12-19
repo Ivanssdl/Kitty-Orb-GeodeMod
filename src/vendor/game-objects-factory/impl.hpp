@@ -125,8 +125,16 @@ class $modify(EnhancedGameObjectFactoryExt, EnhancedGameObject) {
     void activatedByPlayer(PlayerObject * p0) {
         if (ALREADY_HAVE_GOF_IMPL) return EnhancedGameObject::activatedByPlayer(p0);
 
+        // Custom rings own their activation behaviour. Do not run the
+        // inherited orb behaviour first, otherwise the player also jumps.
+        if (THIS_CONF) {
+            if (auto fn = config->m_activatedByPlayer) {
+                fn(this, p0);
+                return;
+            }
+        }
+
         EnhancedGameObject::activatedByPlayer(p0);
-        if (THIS_CONF) if (auto fn = config->m_activatedByPlayer) fn(this, p0);
     }
 };
 
@@ -197,7 +205,15 @@ class $modify(GameObjectFactoryExt, GameObject) {
 
             // Set custom sprite if specified
             if (!config->m_spriteFrame.empty()) {
-                object->initWithSpriteFrameName(config->m_spriteFrame.c_str());
+                // Apply the exact registered custom frame to the base sprite.
+                auto customFrame = CCSpriteFrameCache::get()->spriteFrameByName(
+                    config->m_spriteFrame.c_str()
+                );
+                if (customFrame) {
+                    object->setDisplayFrame(customFrame);
+                } else {
+                    object->initWithSpriteFrameName(config->m_spriteFrame.c_str());
+                }
             }
 
             // Apply visual cleanup after the inherited orb has created all
