@@ -32,7 +32,7 @@ $execute {
     // The factory's default refObjectID (1594) is the Toggle Orb,
     // which is not the correct base object for a jump orb.
     auto config = GameObjectsFactory::createRingConfig(
-        UNIQ_ID("ivanssdl-kitty-orb"),
+        UNIQ_ID("ivanssdl-kitty-orb-v2"),
         customTextureReady ? "kitty-orb.png" : "yellow_orb_001.png",
         [](EnhancedGameObject* object, PlayerObject* player) {
             // Custom Kitty Orb movement will be implemented separately.
