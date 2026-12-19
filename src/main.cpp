@@ -29,9 +29,9 @@ $execute {
         log::error("Kitty Orb PNG could not be loaded: {}", texturePath);
     }
 
-    // ID 36 is the normal yellow jump orb. ID 1594 is a different orb type
-    // and must not be used as the visual/behaviour template here.
-    auto config = GameObjectsFactory::createRingConfig(
+    // Use the same Dash Orb base-object registration pattern as 2point3 Features.
+    // Keep Kitty Orb's own callback; do not copy the Dash Orb ability.
+    auto config = GameObjectsFactory::createDashRingConfig(
         UNIQ_ID("ivanssdl-kitty-orb-v3"),
         customTextureReady ? FRAME_NAME : "d_ball_06_001.png",
         [](EnhancedGameObject* object, PlayerObject* player) {
@@ -45,12 +45,12 @@ $execute {
             }
         },
         "",
-        1594
+        1704
     );
 
     if (config) {
         GameObjectsFactory::registerGameObject(config);
-        log::info("Kitty Orb registered with yellow-orb base (36). Custom texture loaded: {}", customTextureReady);
+        log::info("Kitty Orb registered with Dash Orb base (1704). Custom texture loaded: {}", customTextureReady);
     } else {
         log::error("Kitty Orb registration failed: ring config is null.");
     }
