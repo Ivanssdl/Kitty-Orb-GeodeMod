@@ -437,6 +437,33 @@ namespace GameObjectsFactory {
     }
 
     /**
+     * Helper function to create a configuration for custom dash ring.
+     * Uses the vanilla dash-orb object (1704) as its base.
+     */
+    inline GameObjectConfig* createDashRingConfig(
+        int objectID,
+        const std::string& spriteFrame = "",
+        std::function<void(EnhancedGameObject*, PlayerObject*)> activatedByPlayer = nullptr,
+        std::function<void(GameObject*)> setupCallback = nullptr,
+        const std::string& spriteFrameDetail = "emptyGlow.png",
+        int refObjectID = 1704
+    ) {
+        auto cllbk = [=](GameObject* obj) mutable {
+            if (spriteFrameDetail.size()) {
+                if (auto sprite = obj->m_colorSprite) {
+                    sprite->initWithSpriteFrameName(spriteFrameDetail.c_str());
+                }
+            }
+            if (setupCallback) setupCallback(obj);
+        };
+        auto config = createObjectConfig(objectID, spriteFrame, cllbk, refObjectID);
+        config->m_createTabBar = 5;
+        config->m_tabBarInsertIndex = 16;
+        config->m_activatedByPlayer = activatedByPlayer;
+        return config;
+    }
+
+    /**
      * Helper function to create a configuration for object with rotation
      *
      * @param objectID - Your custom object ID
