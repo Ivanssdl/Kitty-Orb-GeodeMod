@@ -4,7 +4,7 @@
 
 using namespace geode::prelude;
 
-// Keep the editor object registered even if the custom PNG cannot be loaded.
+// Load the custom PNG as a sprite frame before registering the editor object.
 $execute {
     bool customTextureReady = false;
     auto texturePath = (Mod::get()->getResourcesDir() / "kitty-orb.png").string();
@@ -20,26 +20,32 @@ $execute {
         if (frame) {
             CCSpriteFrameCache::get()->addSpriteFrame(frame, "kitty-orb.png");
             customTextureReady = true;
-            log::info("Kitty Orb custom texture loaded: {}", texturePath);
+            log::info("Kitty Orb texture loaded: {} ({}x{})", texturePath, size.width, size.height);
         }
     }
 
     if (!customTextureReady) {
-        log::warn("Kitty Orb PNG could not be loaded; using fallback texture. Path: {}", texturePath);
+        log::error("Kitty Orb texture failed to load: {}", texturePath);
     }
 
+    // IMPORTANT: refObjectID 36 is the regular yellow jump orb.
+    // The factory's default refObjectID (1594) is the Toggle Orb,
+    // which is not the correct base object for a jump orb.
     auto config = GameObjectsFactory::createRingConfig(
         UNIQ_ID("ivanssdl-kitty-orb"),
-        customTextureReady ? "kitty-orb.png" : "d_ball_06_001.png",
+        customTextureReady ? "kitty-orb.png" : "yellow_orb_001.png",
         [](EnhancedGameObject* object, PlayerObject* player) {
-            // Custom movement behavior will be added after the orb is visible and verified.
+            // Custom Kitty Orb movement will be implemented separately.
             log::info("Kitty Orb touched. object={}, player={}", object, player);
-        }
+        },
+        nullptr,
+        "emptyGlow.png",
+        36
     );
 
     if (config) {
         GameObjectsFactory::registerGameObject(config);
-        log::info("Kitty Orb registered. Custom texture: {}", customTextureReady);
+        log::info("Kitty Orb registered with base jump orb ID 36. Custom texture: {}", customTextureReady);
     } else {
         log::error("Kitty Orb registration failed: ring config is null.");
     }
