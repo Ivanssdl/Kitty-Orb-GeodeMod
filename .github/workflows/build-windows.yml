@@ -24,9 +24,18 @@ jobs:
           target: Win64
           combine: true
 
+  package:
+    name: Package Windows build
+    runs-on: ubuntu-latest
+    needs: [build]
+    steps:
+      - name: Combine Windows build
+        uses: geode-sdk/build-geode-mod/combine@main
+        id: build
+
       - name: Upload Windows .geode package
         uses: actions/upload-artifact@v7
         with:
           name: Kitty-Orb-Windows
-          path: build/*.geode
-          if-no-files-found: warn
+          path: ${{ steps.build.outputs.build-output }}/*.geode
+          if-no-files-found: error
