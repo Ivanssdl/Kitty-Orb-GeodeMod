@@ -18,7 +18,7 @@ $execute {
         );
 
         if (frame) {
-            CCSpriteFrameCache::get()->addSpriteFrame(frame, "kitty-orb.png");
+            CCSpriteFrameCache::get()->addSpriteFrame(frame, "kitty-orb-custom-frame.png");
             customTextureReady = true;
             log::info("Kitty Orb texture loaded: {} ({}x{})", texturePath, size.width, size.height);
         }
@@ -33,19 +33,19 @@ $execute {
     // which is not the correct base object for a jump orb.
     auto config = GameObjectsFactory::createRingConfig(
         UNIQ_ID("ivanssdl-kitty-orb-v2"),
-        customTextureReady ? "kitty-orb.png" : "yellow_orb_001.png",
+        customTextureReady ? "kitty-orb-custom-frame.png" : "d_ball_06_001.png",
         [](EnhancedGameObject* object, PlayerObject* player) {
             // Custom Kitty Orb movement will be implemented separately.
             log::info("Kitty Orb touched. object={}, player={}", object, player);
         },
         nullptr,
-        "emptyGlow.png",
-        36
+        "",
+        1594
     );
 
     if (config) {
         GameObjectsFactory::registerGameObject(config);
-        log::info("Kitty Orb registered with base jump orb ID 36. Custom texture: {}", customTextureReady);
+        log::info("Kitty Orb registered with orb base ID 1594. Custom texture: {}", customTextureReady);
     } else {
         log::error("Kitty Orb registration failed: ring config is null.");
     }
