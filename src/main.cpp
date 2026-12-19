@@ -34,9 +34,7 @@ $execute {
     auto config = GameObjectsFactory::createDashRingConfig(
         UNIQ_ID("ivanssdl-kitty-orb-v3"),
         customTextureReady ? FRAME_NAME : "d_ball_06_001.png",
-        [](EnhancedGameObject* object, PlayerObject* player) {
-            log::info("Kitty Orb touched. object={}, player={}", object, player);
-        },
+        nullptr, // Let the inherited Dash Orb activation run.
         [](GameObject* object) {
             // The inherited orb's color/detail layer can cover the custom PNG
             // and appear as an unwanted square in the centre.
@@ -50,7 +48,7 @@ $execute {
 
     if (config) {
         GameObjectsFactory::registerGameObject(config);
-        log::info("Kitty Orb registered with Dash Orb base (1704). Custom texture loaded: {}", customTextureReady);
+        log::info("Kitty Orb registered with Dash Orb base (1704). Vanilla Dash Orb activation enabled. Custom texture loaded: {}", customTextureReady);
     } else {
         log::error("Kitty Orb registration failed: ring config is null.");
     }
