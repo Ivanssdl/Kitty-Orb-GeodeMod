@@ -5,7 +5,7 @@
 using namespace geode::prelude;
 
 $execute {
-    constexpr char const* FRAME_NAME = "kitty-orb-custom-frame.png";
+    constexpr char const* FRAME_NAME = "kitty-orb-texture-v3.png";
     bool customTextureReady = false;
     auto texturePath = (Mod::get()->getResourcesDir() / "kitty-orb.png").string();
 
@@ -32,7 +32,7 @@ $execute {
     // ID 36 is the normal yellow jump orb. ID 1594 is a different orb type
     // and must not be used as the visual/behaviour template here.
     auto config = GameObjectsFactory::createRingConfig(
-        UNIQ_ID("ivanssdl-kitty-orb-v2"),
+        UNIQ_ID("ivanssdl-kitty-orb-v3"),
         customTextureReady ? FRAME_NAME : "d_ball_06_001.png",
         [](EnhancedGameObject* object, PlayerObject* player) {
             log::info("Kitty Orb touched. object={}, player={}", object, player);
