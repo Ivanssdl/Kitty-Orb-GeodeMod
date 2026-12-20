@@ -182,8 +182,9 @@ class $modify(GameObjectFactoryExt, GameObject) {
         }
     }
 
-    // GD creates the base orb first, then adds its color/detail sprites.
-    // Reapply Kitty Orb's image after that sprite-building step has completed.
+    // Apply Kitty's image after vanilla sprite construction. The texture
+    // helper creates a dedicated overlay child, so later factory sprite setup
+    // cannot replace it with an atlas frame.
     void setupCustomSprites(gd::string frameName) {
         GameObject::setupCustomSprites(frameName);
         applyKittyOrbTexture(this);
