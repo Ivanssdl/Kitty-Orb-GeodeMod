@@ -75,8 +75,8 @@ $execute {
         log::error("Kitty Orb PNG could not be loaded: {}", texturePath);
     }
 
-    // Dash Orb is used only as the base object. Kitty Orb supplies its own movement.
-    auto config = GameObjectsFactory::createDashRingConfig(
+    // Use a normal ring as the base so vanilla Dash Orb launch logic cannot run.
+    auto config = GameObjectsFactory::createRingConfig(
         UNIQ_ID("ivanssdl-kitty-orb-v3"),
         customTextureReady ? FRAME_NAME : "d_ball_06_001.png",
         [](EnhancedGameObject* object, PlayerObject* player) {
@@ -92,7 +92,7 @@ $execute {
             }
         },
         "",
-        1704
+        1594
     );
 
     if (config) {
