@@ -1,4 +1,5 @@
 #include <Geode/Geode.hpp>
+#include <Geode/modify/PlayerObject.hpp>
 #include "vendor/game-objects-factory/main.hpp"
 #include "vendor/game-objects-factory/impl.hpp"
 
