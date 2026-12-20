@@ -1,6 +1,7 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PlayerObject.hpp>
 #include <Geode/modify/PlayLayer.hpp>
+#include <Geode/modify/EnhancedGameObject.hpp>
 #include "vendor/game-objects-factory/main.hpp"
 #include "vendor/game-objects-factory/impl.hpp"
 
@@ -14,6 +15,8 @@ namespace {
         int direction = 1;
     };
 
+    // Keep the ID identical to the one used during factory registration.
+    constexpr int KITTY_ORB_ID = UNIQ_ID("ivanssdl-kitty-orb-v3");
     // One Kitty Wave state per player. The mode ends as soon as Jump is released.
     std::unordered_map<PlayerObject*, KittyWaveState> g_kittyWavePlayers;
 }
@@ -32,7 +35,7 @@ class $modify(KittyWavePlayerObject, PlayerObject) {
         auto beforeUpdate = g_kittyWavePlayers.find(this);
         if (beforeUpdate != g_kittyWavePlayers.end() &&
             !this->buttonDown(PlayerButton::Jump)) {
-            this->setYVelocity(0.0, 0);
+            // Do not overwrite normal jump/physics velocity when the wave ends.
             g_kittyWavePlayers.erase(beforeUpdate);
             PlayerObject::update(dt);
             return;
@@ -58,6 +61,21 @@ class $modify(KittyWavePlayerObject, PlayerObject) {
         }
 
         this->setYVelocity(state.direction * WAVE_SPEED, 0);
+    }
+};
+
+// Intercept Kitty Orb directly instead of relying on the factory's callback.
+// This also works when another Game Objects Factory implementation is loaded.
+class $modify(KittyOrbActivationHook, EnhancedGameObject) {
+    void activatedByPlayer(PlayerObject* player) {
+        if (this->m_objectID == KITTY_ORB_ID) {
+            if (player) {
+                g_kittyWavePlayers[player] = KittyWaveState{};
+                log::info("Kitty Orb: direct activation intercepted; Kitty Wave started.");
+            }
+            return; // Never run the inherited vanilla orb launch.
+        }
+        EnhancedGameObject::activatedByPlayer(player);
     }
 };
 
@@ -97,15 +115,9 @@ $execute {
 
     // Use a normal ring as the base so vanilla Dash Orb launch logic cannot run.
     auto config = GameObjectsFactory::createRingConfig(
-        UNIQ_ID("ivanssdl-kitty-orb-v3"),
+        KITTY_ORB_ID,
         customTextureReady ? FRAME_NAME : "d_ball_06_001.png",
-        [](EnhancedGameObject* object, PlayerObject* player) {
-            if (!player) return;
-
-            // Start Kitty Wave on contact. PlayerObject::update handles the held input.
-            g_kittyWavePlayers[player] = KittyWaveState{};
-            log::info("Kitty Orb activated: Kitty Wave started.");
-        },
+        nullptr,
         [](GameObject* object) {
             if (object->m_colorSprite) {
                 object->m_colorSprite->setVisible(false);
