@@ -6,6 +6,7 @@
 #include "vendor/game-objects-factory/impl.hpp"
 
 #include <unordered_map>
+#include <cmath>
 
 using namespace geode::prelude;
 
