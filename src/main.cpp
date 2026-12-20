@@ -29,6 +29,20 @@ class $modify(KittyWavePlayerObject, PlayerObject) {
         PlayerObject::resetObject();
     }
 
+    bool releaseButton(PlayerButton button) {
+        // Stop Kitty Wave at the exact input-release event, not one update later.
+        bool result = PlayerObject::releaseButton(button);
+        if (button == PlayerButton::Jump) {
+            g_kittyWavePlayers.erase(this);
+        }
+        return result;
+    }
+
+    void releaseAllButtons() {
+        g_kittyWavePlayers.erase(this);
+        PlayerObject::releaseAllButtons();
+    }
+
     void update(float dt) {
         // Stop the wave before normal physics if Jump was released.
         // Erase first so the game's update cannot apply one extra wave frame.
@@ -59,7 +73,7 @@ class $modify(KittyWavePlayerObject, PlayerObject) {
         // Let Geometry Dash handle horizontal movement for the current game mode.
         // Kitty Orb only controls the vertical zigzag while Jump is held.
         constexpr float HALF_WAVE_TIME = 0.12f;
-        constexpr double WAVE_SPEED = 10.0;
+        constexpr double WAVE_SPEED = 120.0;
 
         while (state.timer >= HALF_WAVE_TIME) {
             state.timer -= HALF_WAVE_TIME;
