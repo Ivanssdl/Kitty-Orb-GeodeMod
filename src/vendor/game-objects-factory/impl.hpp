@@ -190,7 +190,25 @@ class $modify(GameObjectFactoryExt, GameObject) {
         if (THIS_CONF) if (auto fn = config->m_resetObject) fn(this);
     }
     static GameObject* createWithKey(int p0) {
-        if (ALREADY_HAVE_GOF_IMPL) return GameObject::createWithKey(p0);
+        if (ALREADY_HAVE_GOF_IMPL) {
+            auto object = GameObject::createWithKey(p0);
+            // A different Game Objects Factory implementation may own the
+            // factory hooks. Still apply Kitty Orb's own sprite independently.
+            if (object && p0 == UNIQ_ID("ivanssdl-kitty-orb-v3")) {
+                auto frame = CCSpriteFrameCache::get()->spriteFrameByName(
+                    "kitty-orb-texture-v3.png"
+                );
+                if (frame) {
+                    object->setDisplayFrame(frame);
+                    if (object->m_colorSprite) {
+                        object->m_colorSprite->setVisible(false);
+                    }
+                } else {
+                    log::error("Kitty Orb texture frame is missing from CCSpriteFrameCache.");
+                }
+            }
+            return object;
+        }
 
         if (auto config = GameObjectsFactory::getGameObjectConfig(p0)) {
             // Create base object
