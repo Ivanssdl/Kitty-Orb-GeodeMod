@@ -56,18 +56,16 @@ class $modify(KittyWavePlayerObject, PlayerObject) {
         auto& state = it->second;
         state.timer += dt;
 
-        // Keep the player's current horizontal speed and cancel gravity's
-        // accumulated vertical drift while Kitty Wave is active.
+        // Let Geometry Dash handle horizontal movement for the current game mode.
+        // Kitty Orb only controls the vertical zigzag while Jump is held.
         constexpr float HALF_WAVE_TIME = 0.12f;
         constexpr double WAVE_SPEED = 10.0;
-        constexpr double FORWARD_SPEED = 312.0;
 
         while (state.timer >= HALF_WAVE_TIME) {
             state.timer -= HALF_WAVE_TIME;
             state.direction = -state.direction;
         }
 
-        this->setPositionX(this->getPositionX() + FORWARD_SPEED * dt);
         this->setYVelocity(state.direction * WAVE_SPEED, 0);
     }
 };
