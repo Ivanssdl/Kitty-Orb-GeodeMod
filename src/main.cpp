@@ -74,12 +74,24 @@ class $modify(KittyOrbActivationHook, EnhancedGameObject) {
         auto config = typeinfo_cast<GameObjectsFactory::GameObjectConfig*>(
             this->getUserObject("config"_spr)
         );
-        bool isKittyOrb = config && config->m_objectID == KITTY_ORB_ID;
+        // Depending on which Game Objects Factory implementation creates the
+        // object, the config user-object may be absent. The custom ID is the
+        // primary identifier; the attached config is a fallback.
+        bool isKittyOrb =
+            this->m_objectID == KITTY_ORB_ID ||
+            (config && config->m_objectID == KITTY_ORB_ID);
+
+        log::info(
+            "Kitty Orb activation check: objectID={}, configID={}, configPresent={}",
+            this->m_objectID,
+            config ? config->m_objectID : -1,
+            config != nullptr
+        );
 
         if (isKittyOrb) {
             if (player) {
                 g_kittyWavePlayers[player] = KittyWaveState{};
-                log::info("Kitty Orb: config-based activation intercepted; Kitty Wave started.");
+                log::info("Kitty Orb: activation intercepted; Kitty Wave started.");
             }
             return; // Never run the inherited vanilla orb launch.
         }
