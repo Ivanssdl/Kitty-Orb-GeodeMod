@@ -3,6 +3,14 @@
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/EnhancedGameObject.hpp>
 #include "vendor/game-objects-factory/main.hpp"
+
+namespace {
+    // Declared before the factory implementation header, which uses both.
+    constexpr int KITTY_ORB_ID = UNIQ_ID("ivanssdl-kitty-orb-v3");
+    constexpr char const* KITTY_ORB_FRAME_NAME = "kitty-orb-texture-v3.png";
+    void applyKittyOrbTexture(GameObject* object);
+}
+
 #include "vendor/game-objects-factory/impl.hpp"
 
 #include <unordered_map>
@@ -15,10 +23,6 @@ namespace {
         float timer = 0.f;
         float centerY = 0.f;
     };
-
-    // Keep the ID identical to the one used during factory registration.
-    constexpr int KITTY_ORB_ID = UNIQ_ID("ivanssdl-kitty-orb-v3");
-    constexpr char const* KITTY_ORB_FRAME_NAME = "kitty-orb-texture-v3.png";
 
     // Apply the custom image only after the factory has finished creating the
     // inherited orb sprites. The factory may rebuild the sprite during setup.
