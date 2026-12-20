@@ -43,10 +43,15 @@ class $modify(KittyWavePlayerObject, PlayerObject) {
 
         PlayerObject::update(dt);
 
-        // Re-find AFTER the original update. Orb activation can insert into the
-        // map during PlayerObject::update, which may invalidate earlier iterators.
+        // The game may update its button state inside PlayerObject::update.
+        // Check again here so releasing Jump during this frame stops the wave
+        // before we apply another vertical wave velocity.
         auto it = g_kittyWavePlayers.find(this);
         if (it == g_kittyWavePlayers.end()) return;
+        if (!this->buttonDown(PlayerButton::Jump)) {
+            g_kittyWavePlayers.erase(it);
+            return;
+        }
 
         auto& state = it->second;
         state.timer += dt;
