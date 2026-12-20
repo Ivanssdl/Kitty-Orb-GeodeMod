@@ -26,6 +26,8 @@ class $modify(KittyWavePlayerObject, PlayerObject) {
 
         // Releasing Jump immediately hands vertical movement back to Geometry Dash.
         if (!this->buttonDown(PlayerButton::Jump)) {
+            // Clear the last Kitty Wave impulse before returning control to normal physics.
+            this->setYVelocity(0.0, 0);
             g_kittyWavePlayers.erase(it);
             return;
         }
