@@ -168,6 +168,19 @@ $execute {
         customTextureReady ? FRAME_NAME : "d_ball_06_001.png",
         nullptr,
         [](GameObject* object) {
+            // Apply Kitty Orb's own frame in the factory setup callback too.
+            // This callback is also used by installations where another
+            // Game Objects Factory mod owns the object-creation hooks.
+            auto frame = CCSpriteFrameCache::get()->spriteFrameByName(
+                FRAME_NAME
+            );
+            if (frame) {
+                object->setDisplayFrame(frame);
+                log::info("Kitty Orb: custom PNG frame applied during setup.");
+            } else {
+                log::error("Kitty Orb: custom PNG frame unavailable during setup.");
+            }
+
             if (object->m_colorSprite) {
                 object->m_colorSprite->setVisible(false);
             }
