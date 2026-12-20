@@ -127,9 +127,13 @@ class $modify(EnhancedGameObjectFactoryExt, EnhancedGameObject) {
         // factory implementation must not replace Kitty Orb with base orb physics.
         if (THIS_CONF) {
             if (auto fn = config->m_activatedByPlayer) {
+                log::info("Kitty Orb diagnostic: custom activation callback found for object {}", this->m_objectID);
                 fn(this, p0);
                 return;
             }
+            log::warn("Kitty Orb diagnostic: object config exists, but activation callback is missing (object {})", this->m_objectID);
+        } else {
+            log::warn("Kitty Orb diagnostic: no factory config attached to activated object {}", this->m_objectID);
         }
 
         if (ALREADY_HAVE_GOF_IMPL) return EnhancedGameObject::activatedByPlayer(p0);
