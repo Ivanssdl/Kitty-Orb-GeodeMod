@@ -190,7 +190,32 @@ class $modify(GameObjectFactoryExt, GameObject) {
         if (THIS_CONF) if (auto fn = config->m_resetObject) fn(this);
     }
     static GameObject* createWithKey(int p0) {
-        if (ALREADY_HAVE_GOF_IMPL) return GameObject::createWithKey(p0);
+        // Always let the active Game Objects Factory implementation create the
+        // object first. Then apply this mod's registered frame as a final
+        // override, so another factory implementation cannot leave its
+        // reference object's texture on Kitty Orb.
+        if (ALREADY_HAVE_GOF_IMPL) {
+            auto object = GameObject::createWithKey(p0);
+            if (!object) return nullptr;
+
+            if (auto config = GameObjectsFactory::getGameObjectConfig(p0)) {
+                object->setUserObject("config"_spr, config);
+                if (!config->m_spriteFrame.empty()) {
+                    auto customFrame = CCSpriteFrameCache::get()->spriteFrameByName(
+                        config->m_spriteFrame.c_str()
+                    );
+                    if (customFrame) {
+                        object->setDisplayFrame(customFrame);
+                    } else {
+                        object->initWithSpriteFrameName(config->m_spriteFrame.c_str());
+                    }
+                }
+                if (object->m_colorSprite) {
+                    object->m_colorSprite->setVisible(false);
+                }
+            }
+            return object;
+        }
 
         if (auto config = GameObjectsFactory::getGameObjectConfig(p0)) {
             // Create base object
