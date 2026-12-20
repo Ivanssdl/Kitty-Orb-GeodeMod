@@ -53,7 +53,7 @@ class $modify(KittyWavePlayerObject, PlayerObject) {
 
         // Alternate vertical direction repeatedly while Jump remains held.
         constexpr float HALF_WAVE_TIME = 0.12f;
-        constexpr double WAVE_SPEED = 420.0;
+        constexpr double WAVE_SPEED = 10.0;
 
         while (state.timer >= HALF_WAVE_TIME) {
             state.timer -= HALF_WAVE_TIME;
