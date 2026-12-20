@@ -73,14 +73,19 @@ class $modify(KittyWavePlayerObject, PlayerObject) {
         // Let Geometry Dash handle horizontal movement for the current game mode.
         // Kitty Orb only controls the vertical zigzag while Jump is held.
         constexpr float HALF_WAVE_TIME = 0.12f;
-        constexpr double WAVE_SPEED = 120.0;
+        // Keep the zigzag, but bias it upward so the overall path climbs.
+        constexpr double UP_SPEED = 180.0;
+        constexpr double DOWN_SPEED = 55.0;
 
         while (state.timer >= HALF_WAVE_TIME) {
             state.timer -= HALF_WAVE_TIME;
             state.direction = -state.direction;
         }
 
-        this->setYVelocity(state.direction * WAVE_SPEED, 0);
+        this->setYVelocity(
+            state.direction > 0 ? UP_SPEED : -DOWN_SPEED,
+            0
+        );
     }
 };
 
