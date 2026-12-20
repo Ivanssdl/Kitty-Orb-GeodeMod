@@ -162,9 +162,7 @@ $execute {
         log::error("Kitty Orb PNG could not be loaded: {}", texturePath);
     }
 
-    // Use the vanilla yellow orb (object 36) as the base.
-    // Object 1594 is not an orb and produces the music-note object seen in the editor.
-    // The custom frame replaces its visible sprite; the normal orb base avoids Dash Orb behavior.
+    // Register Kitty Orb with its own texture frame.
     auto config = GameObjectsFactory::createRingConfig(
         KITTY_ORB_ID,
         customTextureReady ? FRAME_NAME : "d_ball_06_001.png",
@@ -175,7 +173,7 @@ $execute {
             }
         },
         "",
-        36
+        1594
     );
 
     if (config) {
