@@ -19,19 +19,22 @@ namespace {
 
 class $modify(KittyWavePlayerObject, PlayerObject) {
     void update(float dt) {
-        auto it = g_kittyWavePlayers.find(this);
-
-        // Handle release BEFORE the game's normal update, so the previous wave
-        // velocity cannot move the player for one more frame.
-        if (it != g_kittyWavePlayers.end() && !this->buttonDown(PlayerButton::Jump)) {
+        // Stop the wave before normal physics if Jump was released.
+        // Erase first so the game's update cannot apply one extra wave frame.
+        auto beforeUpdate = g_kittyWavePlayers.find(this);
+        if (beforeUpdate != g_kittyWavePlayers.end() &&
+            !this->buttonDown(PlayerButton::Jump)) {
             this->setYVelocity(0.0, 0);
-            g_kittyWavePlayers.erase(it);
+            g_kittyWavePlayers.erase(beforeUpdate);
             PlayerObject::update(dt);
             return;
         }
 
         PlayerObject::update(dt);
 
+        // Re-find AFTER the original update. Orb activation can insert into the
+        // map during PlayerObject::update, which may invalidate earlier iterators.
+        auto it = g_kittyWavePlayers.find(this);
         if (it == g_kittyWavePlayers.end()) return;
 
         auto& state = it->second;
