@@ -175,12 +175,40 @@ class $modify(EffectGameObjectFactoryExt, EffectGameObject) {
 #include <Geode/modify/GameObject.hpp>
 class $modify(GameObjectFactoryExt, GameObject) {
     void customSetup() {
-        if (ALREADY_HAVE_GOF_IMPL) return GameObject::customSetup();
-
+        // Always let the active Game Objects Factory implementation finish its
+        // normal setup first. The external implementation may create the base
+        // orb and attach our config while this hook is running.
         GameObject::customSetup();
 
-        // Call custom setup if available
-        if (THIS_CONF) if (auto fn = config->m_customSetup) fn(this);
+        if (!ALREADY_HAVE_GOF_IMPL) {
+            // Call custom setup if this mod owns the factory implementation.
+            if (THIS_CONF) if (auto fn = config->m_customSetup) fn(this);
+        }
+
+        // Apply Kitty Orb's texture after vanilla/factory setup. Applying it
+        // earlier is overwritten when the base orb initializes its sprites.
+        auto kittyConfig = typeinfo_cast<GameObjectsFactory::GameObjectConfig*>(
+            this->getUserObject("config"_spr)
+        );
+        bool isKittyOrb =
+            this->m_objectID == UNIQ_ID("ivanssdl-kitty-orb-v3") ||
+            (kittyConfig &&
+             kittyConfig->m_objectID == UNIQ_ID("ivanssdl-kitty-orb-v3"));
+
+        if (isKittyOrb) {
+            auto frame = CCSpriteFrameCache::get()->spriteFrameByName(
+                "kitty-orb-texture-v3.png"
+            );
+            if (frame) {
+                this->setDisplayFrame(frame);
+                if (this->m_colorSprite) {
+                    this->m_colorSprite->setVisible(false);
+                }
+                log::info("Kitty Orb: texture applied after GameObject customSetup.");
+            } else {
+                log::error("Kitty Orb: texture frame missing after GameObject customSetup.");
+            }
+        }
     }
     void resetObject() {
         if (ALREADY_HAVE_GOF_IMPL) return GameObject::resetObject();
