@@ -19,6 +19,13 @@ namespace {
 }
 
 class $modify(KittyWavePlayerObject, PlayerObject) {
+    void resetObject() {
+        // PlayerObject is reset on death/retry as well as level setup.
+        // Remove any state tied to the old run before vanilla resets physics.
+        g_kittyWavePlayers.erase(this);
+        PlayerObject::resetObject();
+    }
+
     void update(float dt) {
         // Stop the wave before normal physics if Jump was released.
         // Erase first so the game's update cannot apply one extra wave frame.
