@@ -1,5 +1,6 @@
 #include <Geode/Geode.hpp>
 #include <Geode/modify/PlayerObject.hpp>
+#include <Geode/modify/PlayLayer.hpp>
 #include "vendor/game-objects-factory/main.hpp"
 #include "vendor/game-objects-factory/impl.hpp"
 
@@ -50,6 +51,15 @@ class $modify(KittyWavePlayerObject, PlayerObject) {
         }
 
         this->setYVelocity(state.direction * WAVE_SPEED, 0);
+    }
+};
+
+// Clear all Kitty Wave state when a level is restarted. PlayerObject instances
+// can be reused by the game, so stale state must not survive a restart.
+class $modify(KittyWavePlayLayer, PlayLayer) {
+    void resetLevel() {
+        g_kittyWavePlayers.clear();
+        PlayLayer::resetLevel();
     }
 };
 
