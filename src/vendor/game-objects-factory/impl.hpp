@@ -123,10 +123,8 @@ class $modify(GJBaseGameLayerFactoryExt, GJBaseGameLayer) {
 #include <Geode/modify/EnhancedGameObject.hpp>
 class $modify(EnhancedGameObjectFactoryExt, EnhancedGameObject) {
     void activatedByPlayer(PlayerObject * p0) {
-        if (ALREADY_HAVE_GOF_IMPL) return EnhancedGameObject::activatedByPlayer(p0);
-
-        // Custom rings own their activation behaviour. Do not run the
-        // inherited orb behaviour first, otherwise the player also jumps.
+        // Always prefer a registered custom activation callback. Another
+        // factory implementation must not replace Kitty Orb with base orb physics.
         if (THIS_CONF) {
             if (auto fn = config->m_activatedByPlayer) {
                 fn(this, p0);
@@ -134,6 +132,7 @@ class $modify(EnhancedGameObjectFactoryExt, EnhancedGameObject) {
             }
         }
 
+        if (ALREADY_HAVE_GOF_IMPL) return EnhancedGameObject::activatedByPlayer(p0);
         EnhancedGameObject::activatedByPlayer(p0);
     }
 };
