@@ -12,7 +12,7 @@ using namespace geode::prelude;
 namespace {
     struct KittyWaveState {
         float timer = 0.f;
-        int direction = 1;
+        float centerY = 0.f;
     };
 
     // Keep the ID identical to the one used during factory registration.
@@ -70,18 +70,22 @@ class $modify(KittyWavePlayerObject, PlayerObject) {
         auto& state = it->second;
         state.timer += dt;
 
-        // Let Geometry Dash handle horizontal movement for the current game mode.
-        // Kitty Orb only controls the vertical zigzag while Jump is held.
+        // Geometry Dash keeps the current mode's horizontal movement.
+        // Vertically, follow a symmetric triangular path around the activation
+        // height. Position feedback compensates gravity, preventing net drift.
         constexpr float HALF_WAVE_TIME = 0.12f;
-        // Symmetric vertical phases create a level zigzag rather than a climb.
-        constexpr double WAVE_SPEED = 120.0;
+        constexpr float WAVE_AMPLITUDE = 36.f;
+        constexpr float VERTICAL_CORRECTION = 12.f;
+        constexpr float FULL_WAVE_TIME = HALF_WAVE_TIME * 2.f;
 
-        while (state.timer >= HALF_WAVE_TIME) {
-            state.timer -= HALF_WAVE_TIME;
-            state.direction = -state.direction;
-        }
+        float phase = std::fmod(state.timer, FULL_WAVE_TIME) / FULL_WAVE_TIME;
+        float offset = phase < 0.5f
+            ? (-WAVE_AMPLITUDE + 4.f * WAVE_AMPLITUDE * phase)
+            : (3.f * WAVE_AMPLITUDE - 4.f * WAVE_AMPLITUDE * phase);
+        float targetY = state.centerY + offset;
+        float verticalError = targetY - this->getPositionY();
 
-        this->setYVelocity(state.direction * WAVE_SPEED, 0);
+        this->setYVelocity(verticalError * VERTICAL_CORRECTION, 0);
     }
 };
 
@@ -111,7 +115,10 @@ class $modify(KittyOrbActivationHook, EnhancedGameObject) {
 
         if (isKittyOrb) {
             if (player) {
-                g_kittyWavePlayers[player] = KittyWaveState{};
+                g_kittyWavePlayers[player] = KittyWaveState{
+                    0.f,
+                    player->getPositionY()
+                };
                 log::info("Kitty Orb: activation intercepted; Kitty Wave started.");
             }
             return; // Never run the inherited vanilla orb launch.
