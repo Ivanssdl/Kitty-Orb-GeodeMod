@@ -14,15 +14,12 @@
   "description": "Registers Kitty Orb as a custom ring in the Geometry Dash editor. Custom appearance and movement are still in development.",
   "resources": {
     "spritesheets": {
-      "KittyOrbSheet": [
+      "GJ_GameSheet02": [
         "resources/kitty-orb.png"
       ]
     }
   },
   "dependencies": {
-    "user95401.sprite-frames-unity": {
-      "version": ">=v1.0.0",
-      "importance": "suggested"
-    }
+    "user95401.sprite-frames-unity": ">=v1.0.0"
   }
 }
