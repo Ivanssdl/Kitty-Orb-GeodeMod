@@ -182,13 +182,6 @@ class $modify(GameObjectFactoryExt, GameObject) {
         }
     }
 
-    // Apply Kitty's image after vanilla sprite construction. The texture
-    // helper creates a dedicated overlay child, so later factory sprite setup
-    // cannot replace it with an atlas frame.
-    void setupCustomSprites(gd::string frameName) {
-        GameObject::setupCustomSprites(frameName);
-        applyKittyOrbTexture(this);
-    }
     void resetObject() {
         if (ALREADY_HAVE_GOF_IMPL) return GameObject::resetObject();
 
@@ -197,13 +190,7 @@ class $modify(GameObjectFactoryExt, GameObject) {
         if (THIS_CONF) if (auto fn = config->m_resetObject) fn(this);
     }
     static GameObject* createWithKey(int p0) {
-        if (ALREADY_HAVE_GOF_IMPL) {
-            auto object = GameObject::createWithKey(p0);
-            if (object && p0 == KITTY_ORB_ID) {
-                applyKittyOrbTexture(object);
-            }
-            return object;
-        }
+        if (ALREADY_HAVE_GOF_IMPL) return GameObject::createWithKey(p0);
 
         if (auto config = GameObjectsFactory::getGameObjectConfig(p0)) {
             // Create base object
@@ -246,11 +233,7 @@ class $modify(GameObjectFactoryExt, GameObject) {
     }
 
     static GameObject* objectFromVector(gd::vector<gd::string>& p0, gd::vector<void*>& p1, GJBaseGameLayer* p2, bool p3) {
-        if (ALREADY_HAVE_GOF_IMPL) {
-            auto object = GameObject::objectFromVector(p0, p1, p2, p3);
-            applyKittyOrbTexture(object);
-            return object;
-        }
+        if (ALREADY_HAVE_GOF_IMPL) return GameObject::objectFromVector(p0, p1, p2, p3);
 
         auto object = GameObject::objectFromVector(p0, p1, p2, p3);
         if (!object) return object;
