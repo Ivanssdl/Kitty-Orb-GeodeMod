@@ -45,11 +45,41 @@ namespace {
             return;
         }
 
-        object->setDisplayFrame(frame);
+        // Draw the Kitty PNG as a dedicated child sprite. The factory and
+        // Geometry Dash may rebuild the root orb sprite after setup; a child
+        // overlay stays independent of that process.
+        constexpr int KITTY_ORB_SPRITE_TAG = 0x4B495454;
+        if (auto oldSprite = object->getChildByTag(KITTY_ORB_SPRITE_TAG)) {
+            oldSprite->removeFromParentAndCleanup(true);
+        }
+
+        auto kittySprite = CCSprite::createWithSpriteFrame(frame);
+        if (!kittySprite) {
+            log::error("Kitty Orb: failed to create overlay sprite.");
+            return;
+        }
+
+        auto objectSize = object->getContentSize();
+        auto spriteSize = kittySprite->getContentSize();
+        if (objectSize.width <= 0.f || objectSize.height <= 0.f ||
+            spriteSize.width <= 0.f || spriteSize.height <= 0.f) {
+            log::error("Kitty Orb: invalid sprite dimensions.");
+            return;
+        }
+
+        kittySprite->setAnchorPoint({ 0.5f, 0.5f });
+        kittySprite->setPosition({ objectSize.width / 2.f, objectSize.height / 2.f });
+        kittySprite->setScaleX(objectSize.width / spriteSize.width);
+        kittySprite->setScaleY(objectSize.height / spriteSize.height);
+        object->addChild(kittySprite, 1000, KITTY_ORB_SPRITE_TAG);
+
         if (object->m_colorSprite) {
             object->m_colorSprite->setVisible(false);
         }
-        log::info("Kitty Orb: custom texture applied to final object sprite.");
+        log::info(
+            "Kitty Orb: overlay texture applied (object {}x{}, image {}x{}).",
+            objectSize.width, objectSize.height, spriteSize.width, spriteSize.height
+        );
     }
     // One Kitty Wave state per player. The mode ends as soon as Jump is released.
     std::unordered_map<PlayerObject*, KittyWaveState> g_kittyWavePlayers;
@@ -207,14 +237,9 @@ $execute {
                 KITTY_ORB_FRAME_NAME
             );
             if (frame) {
-                object->setDisplayFrame(frame);
-                log::info("Kitty Orb: custom PNG frame applied during setup.");
+                applyKittyOrbTexture(object);
             } else {
                 log::error("Kitty Orb: custom PNG frame unavailable during setup.");
-            }
-
-            if (object->m_colorSprite) {
-                object->m_colorSprite->setVisible(false);
             }
         },
         "",
