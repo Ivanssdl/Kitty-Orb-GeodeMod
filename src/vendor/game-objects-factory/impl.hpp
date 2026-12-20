@@ -172,6 +172,40 @@ class $modify(EffectGameObjectFactoryExt, EffectGameObject) {
     }
 };
 
+// Apply a custom factory sprite after either factory implementation has
+// finished constructing/deserializing the object. The config attached by the
+// active factory is preferred; IDs are fallbacks for implementations that do
+// not preserve the config user-object.
+static inline void applyFactorySprite(GameObject* object, int requestedID = -1) {
+    if (!object) return;
+
+    auto config = typeinfo_cast<GameObjectsFactory::GameObjectConfig*>(
+        object->getUserObject("config"_spr)
+    );
+    if (!config && requestedID > 0) {
+        config = GameObjectsFactory::getGameObjectConfig(requestedID);
+    }
+    if (!config) {
+        config = GameObjectsFactory::getGameObjectConfig(object->m_objectID);
+    }
+    if (!config) return;
+
+    object->setUserObject("config"_spr, config);
+    if (config->m_spriteFrame.empty()) return;
+
+    auto frame = CCSpriteFrameCache::get()->spriteFrameByName(
+        config->m_spriteFrame.c_str()
+    );
+    if (frame) {
+        object->setDisplayFrame(frame);
+        log::info("Game Objects Factory: applied custom frame '{}' to object {}",
+            config->m_spriteFrame, object->m_objectID);
+    } else {
+        log::error("Game Objects Factory: sprite frame '{}' is not loaded for object {}",
+            config->m_spriteFrame, object->m_objectID);
+    }
+}
+
 #include <Geode/modify/GameObject.hpp>
 class $modify(GameObjectFactoryExt, GameObject) {
     void customSetup() {
@@ -190,32 +224,14 @@ class $modify(GameObjectFactoryExt, GameObject) {
         if (THIS_CONF) if (auto fn = config->m_resetObject) fn(this);
     }
     static GameObject* createWithKey(int p0) {
-        // Always let the active Game Objects Factory implementation create the
-        // object first. Then apply this mod's registered frame as a final
-        // override, so another factory implementation cannot leave its
-        // reference object's texture on Kitty Orb.
-        if (ALREADY_HAVE_GOF_IMPL) {
-            auto object = GameObject::createWithKey(p0);
-            if (!object) return nullptr;
+        auto object = GameObject::createWithKey(p0);
+        if (!object) return nullptr;
 
-            if (auto config = GameObjectsFactory::getGameObjectConfig(p0)) {
-                object->setUserObject("config"_spr, config);
-                if (!config->m_spriteFrame.empty()) {
-                    auto customFrame = CCSpriteFrameCache::get()->spriteFrameByName(
-                        config->m_spriteFrame.c_str()
-                    );
-                    if (customFrame) {
-                        object->setDisplayFrame(customFrame);
-                    } else {
-                        object->initWithSpriteFrameName(config->m_spriteFrame.c_str());
-                    }
-                }
-                if (object->m_colorSprite) {
-                    object->m_colorSprite->setVisible(false);
-                }
-            }
-            return object;
-        }
+        // Both the bundled and external factory paths must end with the
+        // registered custom frame. Do not hide m_colorSprite: for ring objects
+        // that layer may be part of the visible orb.
+        applyFactorySprite(object, p0);
+        if (ALREADY_HAVE_GOF_IMPL) return object;
 
         if (auto config = GameObjectsFactory::getGameObjectConfig(p0)) {
             // Create base object
@@ -244,13 +260,8 @@ class $modify(GameObjectFactoryExt, GameObject) {
                 }
             }
 
-            // Apply visual cleanup after the inherited orb has created all
-            // of its color/detail sprites and after the custom frame is set.
-            // Doing this in customSetup is too early: addColorSprite runs later.
-            if (object->m_colorSprite) {
-                object->m_colorSprite->setVisible(false);
-            }
-
+            // Keep the inherited ring layers intact; the custom base frame
+            // is applied by applyFactorySprite above for both factory paths.
             object->m_objectID = p0;
             return object;
         }
@@ -258,10 +269,13 @@ class $modify(GameObjectFactoryExt, GameObject) {
     }
 
     static GameObject* objectFromVector(gd::vector<gd::string>& p0, gd::vector<void*>& p1, GJBaseGameLayer* p2, bool p3) {
-        if (ALREADY_HAVE_GOF_IMPL) return GameObject::objectFromVector(p0, p1, p2, p3);
-
         auto object = GameObject::objectFromVector(p0, p1, p2, p3);
         if (!object) return object;
+
+        // Levels are reconstructed through objectFromVector, not only
+        // createWithKey. Reapply the registered frame after deserialization.
+        applyFactorySprite(object, object->m_objectID);
+        if (ALREADY_HAVE_GOF_IMPL) return object;
 
         if (auto config = GameObjectsFactory::getGameObjectConfig(object->m_objectID)) {
             object->setUserObject("config"_spr, config);
