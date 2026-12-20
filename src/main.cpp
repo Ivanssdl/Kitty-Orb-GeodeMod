@@ -18,6 +18,35 @@ namespace {
 
     // Keep the ID identical to the one used during factory registration.
     constexpr int KITTY_ORB_ID = UNIQ_ID("ivanssdl-kitty-orb-v3");
+    constexpr char const* KITTY_ORB_FRAME_NAME = "kitty-orb-texture-v3.png";
+
+    // Apply the custom image only after the factory has finished creating the
+    // inherited orb sprites. The factory may rebuild the sprite during setup.
+    void applyKittyOrbTexture(GameObject* object) {
+        if (!object) return;
+
+        auto config = typeinfo_cast<GameObjectsFactory::GameObjectConfig*>(
+            object->getUserObject("config"_spr)
+        );
+        bool isKittyOrb =
+            object->m_objectID == KITTY_ORB_ID ||
+            (config && config->m_objectID == KITTY_ORB_ID);
+        if (!isKittyOrb) return;
+
+        auto frame = CCSpriteFrameCache::get()->spriteFrameByName(
+            KITTY_ORB_FRAME_NAME
+        );
+        if (!frame) {
+            log::error("Kitty Orb: registered texture frame is missing.");
+            return;
+        }
+
+        object->setDisplayFrame(frame);
+        if (object->m_colorSprite) {
+            object->m_colorSprite->setVisible(false);
+        }
+        log::info("Kitty Orb: custom texture applied to final object sprite.");
+    }
     // One Kitty Wave state per player. The mode ends as soon as Jump is released.
     std::unordered_map<PlayerObject*, KittyWaveState> g_kittyWavePlayers;
 }
@@ -138,7 +167,6 @@ class $modify(KittyWavePlayLayer, PlayLayer) {
 };
 
 $execute {
-    constexpr char const* FRAME_NAME = "kitty-orb-texture-v3.png";
     bool customTextureReady = false;
     auto texturePath = (Mod::get()->getResourcesDir() / "kitty-orb.png").string();
 
@@ -151,8 +179,8 @@ $execute {
         );
 
         if (frame) {
-            CCSpriteFrameCache::get()->removeSpriteFrameByName(FRAME_NAME);
-            CCSpriteFrameCache::get()->addSpriteFrame(frame, FRAME_NAME);
+            CCSpriteFrameCache::get()->removeSpriteFrameByName(KITTY_ORB_FRAME_NAME);
+            CCSpriteFrameCache::get()->addSpriteFrame(frame, KITTY_ORB_FRAME_NAME);
             customTextureReady = true;
             log::info("Kitty Orb PNG loaded: {} ({}x{})", texturePath, size.width, size.height);
         }
@@ -165,14 +193,14 @@ $execute {
     // Register Kitty Orb with its own texture frame.
     auto config = GameObjectsFactory::createRingConfig(
         KITTY_ORB_ID,
-        customTextureReady ? FRAME_NAME : "d_ball_06_001.png",
+        customTextureReady ? KITTY_ORB_FRAME_NAME : "d_ball_06_001.png",
         nullptr,
         [](GameObject* object) {
             // Apply Kitty Orb's own frame in the factory setup callback too.
             // This callback is also used by installations where another
             // Game Objects Factory mod owns the object-creation hooks.
             auto frame = CCSpriteFrameCache::get()->spriteFrameByName(
-                FRAME_NAME
+                KITTY_ORB_FRAME_NAME
             );
             if (frame) {
                 object->setDisplayFrame(frame);
