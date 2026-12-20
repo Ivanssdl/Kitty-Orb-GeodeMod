@@ -17,4 +17,4 @@ add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)
 # Sprite Frames Unity is a runtime Geode dependency that is not available
 # from the build runner's configured mod index. Declare it as external so
 # Geode CLI does not try to download it while configuring the project.
-setup_geode_mod(${PROJECT_NAME} EXTERNALS user95401.sprite-frames-unity:>=1.0.0)
+setup_geode_mod(${PROJECT_NAME} EXTERNALS user95401.sprite-frames-unity:1.0.0)
