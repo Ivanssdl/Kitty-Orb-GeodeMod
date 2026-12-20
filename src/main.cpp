@@ -5,10 +5,7 @@
 #include "vendor/game-objects-factory/main.hpp"
 
 namespace {
-    // Declared before the factory implementation header, which uses both.
     constexpr int KITTY_ORB_ID = UNIQ_ID("ivanssdl-kitty-orb-v3");
-    constexpr char const* KITTY_ORB_FRAME_NAME = "kitty-orb-texture-v3.png";
-    void applyKittyOrbTexture(GameObject* object);
 }
 
 #include "vendor/game-objects-factory/impl.hpp"
@@ -24,63 +21,6 @@ namespace {
         float centerY = 0.f;
     };
 
-    // Apply the custom image only after the factory has finished creating the
-    // inherited orb sprites. The factory may rebuild the sprite during setup.
-    void applyKittyOrbTexture(GameObject* object) {
-        if (!object) return;
-
-        auto config = typeinfo_cast<GameObjectsFactory::GameObjectConfig*>(
-            object->getUserObject("config"_spr)
-        );
-        bool isKittyOrb =
-            object->m_objectID == KITTY_ORB_ID ||
-            (config && config->m_objectID == KITTY_ORB_ID);
-        if (!isKittyOrb) return;
-
-        auto frame = CCSpriteFrameCache::get()->spriteFrameByName(
-            KITTY_ORB_FRAME_NAME
-        );
-        if (!frame) {
-            log::error("Kitty Orb: registered texture frame is missing.");
-            return;
-        }
-
-        // Draw the Kitty PNG as a dedicated child sprite. The factory and
-        // Geometry Dash may rebuild the root orb sprite after setup; a child
-        // overlay stays independent of that process.
-        constexpr int KITTY_ORB_SPRITE_TAG = 0x4B495454;
-        if (auto oldSprite = object->getChildByTag(KITTY_ORB_SPRITE_TAG)) {
-            oldSprite->removeFromParentAndCleanup(true);
-        }
-
-        auto kittySprite = CCSprite::createWithSpriteFrame(frame);
-        if (!kittySprite) {
-            log::error("Kitty Orb: failed to create overlay sprite.");
-            return;
-        }
-
-        auto objectSize = object->getContentSize();
-        auto spriteSize = kittySprite->getContentSize();
-        if (objectSize.width <= 0.f || objectSize.height <= 0.f ||
-            spriteSize.width <= 0.f || spriteSize.height <= 0.f) {
-            log::error("Kitty Orb: invalid sprite dimensions.");
-            return;
-        }
-
-        kittySprite->setAnchorPoint({ 0.5f, 0.5f });
-        kittySprite->setPosition({ objectSize.width / 2.f, objectSize.height / 2.f });
-        kittySprite->setScaleX(objectSize.width / spriteSize.width);
-        kittySprite->setScaleY(objectSize.height / spriteSize.height);
-        object->addChild(kittySprite, 1000, KITTY_ORB_SPRITE_TAG);
-
-        if (object->m_colorSprite) {
-            object->m_colorSprite->setVisible(false);
-        }
-        log::info(
-            "Kitty Orb: overlay texture applied (object {}x{}, image {}x{}).",
-            objectSize.width, objectSize.height, spriteSize.width, spriteSize.height
-        );
-    }
     // One Kitty Wave state per player. The mode ends as soon as Jump is released.
     std::unordered_map<PlayerObject*, KittyWaveState> g_kittyWavePlayers;
 }
@@ -201,54 +141,20 @@ class $modify(KittyWavePlayLayer, PlayLayer) {
 };
 
 $execute {
-    bool customTextureReady = false;
-    auto texturePath = (Mod::get()->getResourcesDir() / "kitty-orb.png").string();
-
-    auto texture = CCTextureCache::sharedTextureCache()->addImage(texturePath.c_str(), false);
-    if (texture) {
-        auto size = texture->getContentSize();
-        auto frame = CCSpriteFrame::createWithTexture(
-            texture,
-            CCRectMake(0.f, 0.f, size.width, size.height)
-        );
-
-        if (frame) {
-            CCSpriteFrameCache::get()->removeSpriteFrameByName(KITTY_ORB_FRAME_NAME);
-            CCSpriteFrameCache::get()->addSpriteFrame(frame, KITTY_ORB_FRAME_NAME);
-            customTextureReady = true;
-            log::info("Kitty Orb PNG loaded: {} ({}x{})", texturePath, size.width, size.height);
-        }
-    }
-
-    if (!customTextureReady) {
-        log::error("Kitty Orb PNG could not be loaded: {}", texturePath);
-    }
-
-    // Register Kitty Orb with its own texture frame.
+    // Register the PNG through Geode's sprite resource system. The _spr
+    // literal resolves to the exact frame name registered for this mod.
     auto config = GameObjectsFactory::createRingConfig(
         KITTY_ORB_ID,
-        customTextureReady ? KITTY_ORB_FRAME_NAME : "d_ball_06_001.png",
+        "kitty-orb.png"_spr,
         nullptr,
-        [](GameObject* object) {
-            // Apply Kitty Orb's own frame in the factory setup callback too.
-            // This callback is also used by installations where another
-            // Game Objects Factory mod owns the object-creation hooks.
-            auto frame = CCSpriteFrameCache::get()->spriteFrameByName(
-                KITTY_ORB_FRAME_NAME
-            );
-            if (frame) {
-                applyKittyOrbTexture(object);
-            } else {
-                log::error("Kitty Orb: custom PNG frame unavailable during setup.");
-            }
-        },
+        nullptr,
         "",
         1594
     );
 
     if (config) {
         GameObjectsFactory::registerGameObject(config);
-        log::info("Kitty Orb registered with custom Kitty Wave movement. Custom texture loaded: {}", customTextureReady);
+        log::info("Kitty Orb registered using Geode sprite resource: {}", "kitty-orb.png"_spr);
     } else {
         log::error("Kitty Orb registration failed: ring config is null.");
     }
