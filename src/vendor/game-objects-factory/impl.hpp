@@ -175,40 +175,18 @@ class $modify(EffectGameObjectFactoryExt, EffectGameObject) {
 #include <Geode/modify/GameObject.hpp>
 class $modify(GameObjectFactoryExt, GameObject) {
     void customSetup() {
-        // Always let the active Game Objects Factory implementation finish its
-        // normal setup first. The external implementation may create the base
-        // orb and attach our config while this hook is running.
         GameObject::customSetup();
 
         if (!ALREADY_HAVE_GOF_IMPL) {
-            // Call custom setup if this mod owns the factory implementation.
             if (THIS_CONF) if (auto fn = config->m_customSetup) fn(this);
         }
+    }
 
-        // Apply Kitty Orb's texture after vanilla/factory setup. Applying it
-        // earlier is overwritten when the base orb initializes its sprites.
-        auto kittyConfig = typeinfo_cast<GameObjectsFactory::GameObjectConfig*>(
-            this->getUserObject("config"_spr)
-        );
-        bool isKittyOrb =
-            this->m_objectID == UNIQ_ID("ivanssdl-kitty-orb-v3") ||
-            (kittyConfig &&
-             kittyConfig->m_objectID == UNIQ_ID("ivanssdl-kitty-orb-v3"));
-
-        if (isKittyOrb) {
-            auto frame = CCSpriteFrameCache::get()->spriteFrameByName(
-                "kitty-orb-texture-v3.png"
-            );
-            if (frame) {
-                this->setDisplayFrame(frame);
-                if (this->m_colorSprite) {
-                    this->m_colorSprite->setVisible(false);
-                }
-                log::info("Kitty Orb: texture applied after GameObject customSetup.");
-            } else {
-                log::error("Kitty Orb: texture frame missing after GameObject customSetup.");
-            }
-        }
+    // GD creates the base orb first, then adds its color/detail sprites.
+    // Reapply Kitty Orb's image after that sprite-building step has completed.
+    void setupCustomSprites(gd::string frameName) {
+        GameObject::setupCustomSprites(frameName);
+        applyKittyOrbTexture(this);
     }
     void resetObject() {
         if (ALREADY_HAVE_GOF_IMPL) return GameObject::resetObject();
@@ -220,20 +198,8 @@ class $modify(GameObjectFactoryExt, GameObject) {
     static GameObject* createWithKey(int p0) {
         if (ALREADY_HAVE_GOF_IMPL) {
             auto object = GameObject::createWithKey(p0);
-            // A different Game Objects Factory implementation may own the
-            // factory hooks. Still apply Kitty Orb's own sprite independently.
-            if (object && p0 == UNIQ_ID("ivanssdl-kitty-orb-v3")) {
-                auto frame = CCSpriteFrameCache::get()->spriteFrameByName(
-                    "kitty-orb-texture-v3.png"
-                );
-                if (frame) {
-                    object->setDisplayFrame(frame);
-                    if (object->m_colorSprite) {
-                        object->m_colorSprite->setVisible(false);
-                    }
-                } else {
-                    log::error("Kitty Orb texture frame is missing from CCSpriteFrameCache.");
-                }
+            if (object && p0 == KITTY_ORB_ID) {
+                applyKittyOrbTexture(object);
             }
             return object;
         }
@@ -279,7 +245,11 @@ class $modify(GameObjectFactoryExt, GameObject) {
     }
 
     static GameObject* objectFromVector(gd::vector<gd::string>& p0, gd::vector<void*>& p1, GJBaseGameLayer* p2, bool p3) {
-        if (ALREADY_HAVE_GOF_IMPL) return GameObject::objectFromVector(p0, p1, p2, p3);
+        if (ALREADY_HAVE_GOF_IMPL) {
+            auto object = GameObject::objectFromVector(p0, p1, p2, p3);
+            applyKittyOrbTexture(object);
+            return object;
+        }
 
         auto object = GameObject::objectFromVector(p0, p1, p2, p3);
         if (!object) return object;
