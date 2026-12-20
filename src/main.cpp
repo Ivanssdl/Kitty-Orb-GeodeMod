@@ -19,18 +19,20 @@ namespace {
 
 class $modify(KittyWavePlayerObject, PlayerObject) {
     void update(float dt) {
-        PlayerObject::update(dt);
-
         auto it = g_kittyWavePlayers.find(this);
-        if (it == g_kittyWavePlayers.end()) return;
 
-        // Releasing Jump immediately hands vertical movement back to Geometry Dash.
-        if (!this->buttonDown(PlayerButton::Jump)) {
-            // Clear the last Kitty Wave impulse before returning control to normal physics.
+        // Handle release BEFORE the game's normal update, so the previous wave
+        // velocity cannot move the player for one more frame.
+        if (it != g_kittyWavePlayers.end() && !this->buttonDown(PlayerButton::Jump)) {
             this->setYVelocity(0.0, 0);
             g_kittyWavePlayers.erase(it);
+            PlayerObject::update(dt);
             return;
         }
+
+        PlayerObject::update(dt);
+
+        if (it == g_kittyWavePlayers.end()) return;
 
         auto& state = it->second;
         state.timer += dt;
