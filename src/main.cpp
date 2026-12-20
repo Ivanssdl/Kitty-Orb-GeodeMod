@@ -2,7 +2,48 @@
 #include "vendor/game-objects-factory/main.hpp"
 #include "vendor/game-objects-factory/impl.hpp"
 
+#include <unordered_map>
+
 using namespace geode::prelude;
+
+namespace {
+    struct KittyWaveState {
+        float timer = 0.f;
+        int direction = 1;
+    };
+
+    // One Kitty Wave state per player. The mode ends as soon as Jump is released.
+    std::unordered_map<PlayerObject*, KittyWaveState> g_kittyWavePlayers;
+}
+
+class $modify(KittyWavePlayerObject, PlayerObject) {
+    void update(float dt) {
+        PlayerObject::update(dt);
+
+        auto it = g_kittyWavePlayers.find(this);
+        if (it == g_kittyWavePlayers.end()) return;
+
+        // Releasing Jump immediately hands vertical movement back to Geometry Dash.
+        if (!this->buttonDown(PlayerButton::Jump)) {
+            g_kittyWavePlayers.erase(it);
+            return;
+        }
+
+        auto& state = it->second;
+        state.timer += dt;
+
+        // Alternate vertical direction repeatedly while Jump remains held.
+        constexpr float HALF_WAVE_TIME = 0.12f;
+        constexpr double WAVE_SPEED = 420.0;
+
+        while (state.timer >= HALF_WAVE_TIME) {
+            state.timer -= HALF_WAVE_TIME;
+            state.direction = -state.direction;
+        }
+
+        this->setYVelocity(state.direction * WAVE_SPEED, 0);
+    }
+};
 
 $execute {
     constexpr char const* FRAME_NAME = "kitty-orb-texture-v3.png";
@@ -29,15 +70,18 @@ $execute {
         log::error("Kitty Orb PNG could not be loaded: {}", texturePath);
     }
 
-    // Use the same Dash Orb base-object registration pattern as 2point3 Features.
-    // Keep Kitty Orb's own callback; do not copy the Dash Orb ability.
+    // Dash Orb is used only as the base object. Kitty Orb supplies its own movement.
     auto config = GameObjectsFactory::createDashRingConfig(
         UNIQ_ID("ivanssdl-kitty-orb-v3"),
         customTextureReady ? FRAME_NAME : "d_ball_06_001.png",
-        nullptr, // Let the inherited Dash Orb activation run.
+        [](EnhancedGameObject* object, PlayerObject* player) {
+            if (!player) return;
+
+            // Start Kitty Wave on contact. PlayerObject::update handles the held input.
+            g_kittyWavePlayers[player] = KittyWaveState{};
+            log::info("Kitty Orb activated: Kitty Wave started.");
+        },
         [](GameObject* object) {
-            // The inherited orb's color/detail layer can cover the custom PNG
-            // and appear as an unwanted square in the centre.
             if (object->m_colorSprite) {
                 object->m_colorSprite->setVisible(false);
             }
@@ -48,7 +92,7 @@ $execute {
 
     if (config) {
         GameObjectsFactory::registerGameObject(config);
-        log::info("Kitty Orb registered with Dash Orb base (1704). Vanilla Dash Orb activation enabled. Custom texture loaded: {}", customTextureReady);
+        log::info("Kitty Orb registered with custom Kitty Wave movement. Custom texture loaded: {}", customTextureReady);
     } else {
         log::error("Kitty Orb registration failed: ring config is null.");
     }
