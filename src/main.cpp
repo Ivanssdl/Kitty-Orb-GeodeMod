@@ -68,10 +68,18 @@ class $modify(KittyWavePlayerObject, PlayerObject) {
 // This also works when another Game Objects Factory implementation is loaded.
 class $modify(KittyOrbActivationHook, EnhancedGameObject) {
     void activatedByPlayer(PlayerObject* player) {
-        if (this->m_objectID == KITTY_ORB_ID) {
+        // Factory-backed objects can temporarily have their ID swapped to the
+        // vanilla reference ID. Identify Kitty Orb through its attached config,
+        // which remains attached during activation.
+        auto config = typeinfo_cast<GameObjectsFactory::GameObjectConfig*>(
+            this->getUserObject("config"_spr)
+        );
+        bool isKittyOrb = config && config->m_objectID == KITTY_ORB_ID;
+
+        if (isKittyOrb) {
             if (player) {
                 g_kittyWavePlayers[player] = KittyWaveState{};
-                log::info("Kitty Orb: direct activation intercepted; Kitty Wave started.");
+                log::info("Kitty Orb: config-based activation intercepted; Kitty Wave started.");
             }
             return; // Never run the inherited vanilla orb launch.
         }
