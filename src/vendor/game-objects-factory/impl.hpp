@@ -216,10 +216,9 @@ static inline void applyFactorySprite(GameObject* object, int requestedID = -1) 
     if (frame) {
         object->setDisplayFrame(frame);
 
-        // Kitty Orb's PNG is a complete, self-contained image. The inherited
-        // ring color layer must not be drawn over it or it can corrupt the
-        // standalone texture's appearance.
-        if (object->m_colorSprite) {
+        // Only Kitty Orb uses a complete standalone PNG. Keep the factory's
+        // normal color layer intact for every other custom object.
+        if (config->m_objectID == KITTY_ORB_ID && object->m_colorSprite) {
             object->m_colorSprite->setVisible(false);
         }
 
