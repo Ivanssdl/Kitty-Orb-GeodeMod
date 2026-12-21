@@ -2,6 +2,10 @@
 #include <Geode/modify/PlayerObject.hpp>
 #include <Geode/modify/PlayLayer.hpp>
 #include <Geode/modify/EnhancedGameObject.hpp>
+
+// The vendored Game Objects Factory header uses Geode prelude types
+// (including gd:: aliases), so make them visible before including it.
+using namespace geode::prelude;
 #include "vendor/game-objects-factory/main.hpp"
 
 namespace {
@@ -13,7 +17,6 @@ namespace {
 #include <unordered_map>
 #include <cmath>
 
-using namespace geode::prelude;
 
 namespace {
     struct KittyWaveState {
