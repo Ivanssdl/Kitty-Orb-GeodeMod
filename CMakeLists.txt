@@ -14,5 +14,4 @@ endif()
 
 add_subdirectory($ENV{GEODE_SDK} ${CMAKE_CURRENT_BINARY_DIR}/geode)
 
-# Require the user's installed Sprite Frames Unity version.
-setup_geode_mod(${PROJECT_NAME} EXTERNALS user95401.sprite-frames-unity:1.0.6)
+setup_geode_mod(${PROJECT_NAME})
