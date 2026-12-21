@@ -172,15 +172,11 @@ class $modify(EffectGameObjectFactoryExt, EffectGameObject) {
     }
 };
 
-// Load a factory sprite frame from either Geode's frame cache or a
-// standalone Geode sprite resource. A regular resource in "resources.sprites"
-// is a texture, not a CCSpriteFrame, so it must be wrapped explicitly.
+// Geode resources.sprites are standalone PNG textures. Load them with
+// CCSprite::create (not the sprite-frame cache) and reuse the exact display
+// frame Cocos created for that texture.
 static inline CCSpriteFrame* loadFactorySpriteFrame(const std::string& spriteName) {
     if (spriteName.empty()) return nullptr;
-
-    if (auto cached = CCSpriteFrameCache::get()->spriteFrameByName(spriteName.c_str())) {
-        return cached;
-    }
 
     auto sprite = CCSprite::create(spriteName.c_str());
     if (!sprite) {
@@ -188,12 +184,9 @@ static inline CCSpriteFrame* loadFactorySpriteFrame(const std::string& spriteNam
         return nullptr;
     }
 
-    auto frame = CCSpriteFrame::createWithTexture(
-        sprite->getTexture(),
-        sprite->getTextureRect()
-    );
+    auto frame = sprite->displayFrame();
     if (!frame) {
-        log::error("Game Objects Factory: could not create a frame for standalone sprite '{}'", spriteName);
+        log::error("Game Objects Factory: standalone sprite '{}' has no display frame", spriteName);
     }
     return frame;
 }
@@ -222,7 +215,15 @@ static inline void applyFactorySprite(GameObject* object, int requestedID = -1) 
     auto frame = loadFactorySpriteFrame(config->m_spriteFrame);
     if (frame) {
         object->setDisplayFrame(frame);
-        log::info("Game Objects Factory: applied custom texture '{}' to object {}",
+
+        // Kitty Orb's PNG is a complete, self-contained image. The inherited
+        // ring color layer must not be drawn over it or it can corrupt the
+        // standalone texture's appearance.
+        if (object->m_colorSprite) {
+            object->m_colorSprite->setVisible(false);
+        }
+
+        log::info("Game Objects Factory: applied standalone texture '{}' to object {}",
             config->m_spriteFrame, object->m_objectID);
     } else {
         log::error("Game Objects Factory: failed to load custom texture '{}' for object {}",
@@ -271,17 +272,10 @@ class $modify(GameObjectFactoryExt, GameObject) {
             object->addColorSprite(frame);
             object->setupCustomSprites(frame);
 
-            // Apply the custom sprite through the same loader used by the
-            // external-factory path. This supports standalone Geode PNG resources.
-            if (!config->m_spriteFrame.empty()) {
-                if (auto customFrame = loadFactorySpriteFrame(config->m_spriteFrame)) {
-                    object->setDisplayFrame(customFrame);
-                }
-            }
-
-            // Keep the inherited ring layers intact; the custom base frame
-            // is applied by applyFactorySprite above for both factory paths.
+            // Apply the complete standalone PNG after the inherited ring
+            // setup has finished, so no base-game setup can overwrite it.
             object->m_objectID = p0;
+            applyFactorySprite(object, p0);
             return object;
         }
         return GameObject::createWithKey(p0);
