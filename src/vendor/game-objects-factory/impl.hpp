@@ -172,6 +172,32 @@ class $modify(EffectGameObjectFactoryExt, EffectGameObject) {
     }
 };
 
+// Load a factory sprite frame from either Geode's frame cache or a
+// standalone Geode sprite resource. A regular resource in "resources.sprites"
+// is a texture, not a CCSpriteFrame, so it must be wrapped explicitly.
+static inline CCSpriteFrame* loadFactorySpriteFrame(const std::string& spriteName) {
+    if (spriteName.empty()) return nullptr;
+
+    if (auto cached = CCSpriteFrameCache::get()->spriteFrameByName(spriteName.c_str())) {
+        return cached;
+    }
+
+    auto sprite = CCSprite::create(spriteName.c_str());
+    if (!sprite) {
+        log::error("Game Objects Factory: could not load standalone sprite '{}'", spriteName);
+        return nullptr;
+    }
+
+    auto frame = CCSpriteFrame::createWithTexture(
+        sprite->getTexture(),
+        sprite->getTextureRect()
+    );
+    if (!frame) {
+        log::error("Game Objects Factory: could not create a frame for standalone sprite '{}'", spriteName);
+    }
+    return frame;
+}
+
 // Apply a custom factory sprite after either factory implementation has
 // finished constructing/deserializing the object. The config attached by the
 // active factory is preferred; IDs are fallbacks for implementations that do
@@ -193,15 +219,13 @@ static inline void applyFactorySprite(GameObject* object, int requestedID = -1) 
     object->setUserObject("config"_spr, config);
     if (config->m_spriteFrame.empty()) return;
 
-    auto frame = CCSpriteFrameCache::get()->spriteFrameByName(
-        config->m_spriteFrame.c_str()
-    );
+    auto frame = loadFactorySpriteFrame(config->m_spriteFrame);
     if (frame) {
         object->setDisplayFrame(frame);
-        log::info("Game Objects Factory: applied custom frame '{}' to object {}",
+        log::info("Game Objects Factory: applied custom texture '{}' to object {}",
             config->m_spriteFrame, object->m_objectID);
     } else {
-        log::error("Game Objects Factory: sprite frame '{}' is not loaded for object {}",
+        log::error("Game Objects Factory: failed to load custom texture '{}' for object {}",
             config->m_spriteFrame, object->m_objectID);
     }
 }
@@ -247,16 +271,11 @@ class $modify(GameObjectFactoryExt, GameObject) {
             object->addColorSprite(frame);
             object->setupCustomSprites(frame);
 
-            // Set custom sprite if specified
+            // Apply the custom sprite through the same loader used by the
+            // external-factory path. This supports standalone Geode PNG resources.
             if (!config->m_spriteFrame.empty()) {
-                // Apply the exact registered custom frame to the base sprite.
-                auto customFrame = CCSpriteFrameCache::get()->spriteFrameByName(
-                    config->m_spriteFrame.c_str()
-                );
-                if (customFrame) {
+                if (auto customFrame = loadFactorySpriteFrame(config->m_spriteFrame)) {
                     object->setDisplayFrame(customFrame);
-                } else {
-                    object->initWithSpriteFrameName(config->m_spriteFrame.c_str());
                 }
             }
 
