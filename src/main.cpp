@@ -14,6 +14,27 @@ namespace {
 
 #include "vendor/game-objects-factory/impl.hpp"
 
+// The editor preview is created through the factory, but the live level object
+// can receive its vanilla ring frame again during GJBaseGameLayer::spawnObject.
+// Reapply Kitty Orb's registered frame only after the game has finished spawning it.
+#include <Geode/modify/GJBaseGameLayer.hpp>
+class $modify(KittyOrbGameplayTextureHook, GJBaseGameLayer) {
+    void spawnObject(GameObject* object, double delay, std::vector<int> const& remapKeys) {
+        GJBaseGameLayer::spawnObject(object, delay, remapKeys);
+        if (!object) return;
+
+        auto config = typeinfo_cast<GameObjectsFactory::GameObjectConfig*>(
+            object->getUserObject("config"_spr)
+        );
+        bool isKittyOrb = object->m_objectID == KITTY_ORB_ID ||
+            (config && config->m_objectID == KITTY_ORB_ID);
+        if (isKittyOrb) {
+            applyFactorySprite(object, KITTY_ORB_ID);
+            log::info("Kitty Orb: reapplied custom texture after gameplay spawn.");
+        }
+    }
+};
+
 #include <unordered_map>
 #include <cmath>
 
