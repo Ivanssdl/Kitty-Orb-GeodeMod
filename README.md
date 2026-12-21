@@ -4,8 +4,8 @@ A Geometry Dash Geode mod project for a custom Kitty Orb.
 
 ## Target setup
 
-- Geometry Dash: **2.2081**
-- Geode: **5.11.2**
+- Geometry Dash: **2.2091**
+- Geode: **6.1.0**
 - Language: **C++**
 
 > This repository is a work in progress. The custom orb and its hold-to-zigzag gameplay behavior are not implemented yet.
@@ -39,7 +39,7 @@ Useful repositories:
 
 ## Build environment
 
-Keep the project target aligned with **Geode 5.11.2** and **Geometry Dash 2.2081**. Do not install a Geode 6.x SDK for this project unless it is deliberately ported to a newer Geometry Dash version.
+The active port targets **Geometry Dash 2.2091** and **Geode 6.1.0**. The previous 2.2081 / Geode 5.11.2 configuration is preserved on the original branch.
 
 ## Planned Kitty Orb behavior
 
@@ -51,7 +51,7 @@ Keep the project target aligned with **Geode 5.11.2** and **Geometry Dash 2.2081
 
 ## Important
 
-The planned behavior needs custom gameplay code and compatibility testing in Geometry Dash 2.2081. A texture or editor object alone does not implement the movement mechanic. No compiled `.geode` release is available yet.
+The planned behavior needs custom gameplay code and compatibility testing in Geometry Dash 2.2091. A texture or editor object alone does not implement the movement mechanic. No compiled `.geode` release is available yet.
 
 ## Platform build targets
 
