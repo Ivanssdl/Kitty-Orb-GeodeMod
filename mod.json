@@ -19,6 +19,7 @@
     }
   },
   "dependencies": {
-    "user95401.sprite-frames-unity": "1.0.6"
+    "user95401.sprite-frames-unity": "1.0.6",
+    "geode.node-ids": ">=v1.25.1"
   }
 }
