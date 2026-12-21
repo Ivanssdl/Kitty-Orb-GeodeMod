@@ -238,6 +238,23 @@ class $modify(GameObjectFactoryExt, GameObject) {
         if (!ALREADY_HAVE_GOF_IMPL) {
             if (THIS_CONF) if (auto fn = config->m_customSetup) fn(this);
         }
+
+        // Reapply custom art after the game's object setup has finished.
+        applyFactorySprite(this, this->m_objectID);
+    }
+
+    // PlayLayer::setupHasCompleted calls addColorSprite again after objects
+    // have been reconstructed. Restore the custom orb texture after that pass.
+    void addColorSprite(std::string const& frame) {
+        GameObject::addColorSprite(frame);
+        applyFactorySprite(this, this->m_objectID);
+    }
+
+    // Some editor/game paths rebuild the object's extra sprites after creation.
+    // Reapply the custom main frame after vanilla sprite setup in those paths.
+    void setupCustomSprites(std::string const& frame) {
+        GameObject::setupCustomSprites(frame);
+        applyFactorySprite(this, this->m_objectID);
     }
 
     void resetObject() {
