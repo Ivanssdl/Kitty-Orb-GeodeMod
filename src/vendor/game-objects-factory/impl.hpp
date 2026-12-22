@@ -301,11 +301,17 @@ class $modify(GameObjectFactoryExt, GameObject) {
             std::string frame = ObjectToolbox::sharedState()->intKeyToFrame(
                 config->m_refObjectID
             );
-            object->addColorSprite(frame);
-            object->setupCustomSprites(frame);
 
-            // Apply the complete standalone PNG after the inherited ring
-            // setup has finished, so no base-game setup can overwrite it.
+            // Kitty Orb uses one complete standalone PNG. The reference ring's
+            // color/detail sprites and custom child sprites would otherwise be
+            // layered over that PNG and produce the wrong in-game appearance.
+            // Keep the vanilla setup unchanged for every other factory object.
+            if (config->m_objectID != KITTY_ORB_ID) {
+                object->addColorSprite(frame);
+                object->setupCustomSprites(frame);
+            }
+
+            // Apply the standalone PNG after the reference object is created.
             object->m_objectID = p0;
             applyFactorySprite(object, p0);
             return object;
