@@ -12,9 +12,11 @@
   "developer": "Ivanssdl",
   "description": "Registers Kitty Orb as a custom ring in the Geometry Dash editor. Custom appearance and movement are still in development.",
   "resources": {
-    "sprites": [
-      "resources/kitty-orb.png"
-    ]
+    "spritesheets": {
+      "KittyOrb": [
+        "resources/kitty-orb.png"
+      ]
+    }
   },
   "dependencies": {
     "geode.node-ids": ">=v1.25.1"
