@@ -195,7 +195,18 @@ class $modify(EffectGameObjectFactoryExt, EffectGameObject) {
 static inline CCSpriteFrame* loadFactorySpriteFrame(const std::string& spriteName) {
     if (spriteName.empty()) return nullptr;
 
-    auto sprite = CCSprite::create(spriteName.c_str());
+    cocos2d::CCSprite* sprite = nullptr;
+
+    // Geode's _spr literal is a namespaced resource key, not a filesystem
+    // path. CCSprite::create may resolve that key differently from the
+    // extracted PNG, so load Kitty Orb directly from this mod's resources.
+    if (spriteName.find("kitty-orb.png") != std::string::npos) {
+        auto path = Mod::get()->getResourcesDir() / "kitty-orb.png";
+        sprite = CCSprite::create(path.string().c_str());
+    } else {
+        sprite = CCSprite::create(spriteName.c_str());
+    }
+
     if (!sprite) {
         log::error("Game Objects Factory: could not load standalone sprite '{}'", spriteName);
         return nullptr;
