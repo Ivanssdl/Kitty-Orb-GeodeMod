@@ -189,26 +189,21 @@ class $modify(EffectGameObjectFactoryExt, EffectGameObject) {
     }
 };
 
-// Geode resources.sprites are standalone PNG textures. Load them with
-// CCSprite::create (not the sprite-frame cache) and reuse the exact display
-// frame Cocos created for that texture.
-// Resolve Kitty Orb through Geode's registered sprite-frame key first.
-// Keep the original loader untouched for every other Game Objects Factory item.
+// Kitty Orb is packaged in Geode's generated KittyOrb spritesheet.
+// Use the exact mod-prefixed frame key supplied by the "_spr" literal;
+// do not load a second copy from a filesystem path or the vanilla frame cache.
 static inline CCSpriteFrame* loadFactorySpriteFrame(const std::string& spriteName) {
     if (spriteName.empty()) return nullptr;
 
-    // Kitty Orb is a standalone PNG, not a frame supplied by another atlas.
-    // Load the file directly so a same-named cached frame cannot be selected.
     if (spriteName.find("kitty-orb.png") != std::string::npos) {
-        auto path = Mod::get()->getResourcesDir() / "kitty-orb.png";
-        auto sprite = CCSprite::create(path.string().c_str());
+        auto sprite = CCSprite::createWithSpriteFrameName(spriteName.c_str());
         if (!sprite) {
-            log::error("Kitty Orb: failed to load standalone PNG '{}'", path.string());
+            log::error("Kitty Orb: Geode spritesheet frame '{}' was not found", spriteName);
             return nullptr;
         }
         auto frame = sprite->displayFrame();
         if (!frame) {
-            log::error("Kitty Orb: standalone PNG '{}' produced no display frame", path.string());
+            log::error("Kitty Orb: frame '{}' produced no display frame", spriteName);
         }
         return frame;
     }
