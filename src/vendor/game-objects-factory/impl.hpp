@@ -113,6 +113,20 @@ class $modify(GJBaseGameLayerFactoryExt, GJBaseGameLayer) {
         GJBaseGameLayer::spawnObject(object, delay, remapKeys);
         exchangeCustomObjectIDs(object, nullptr, changedObjects);
 
+        // Reapply Kitty Orb's standalone PNG only after the factory has restored
+        // its custom ID. This is the final spawn hook in the factory path, so
+        // the vanilla reference object's frame cannot overwrite it afterward.
+        auto kittyConfig = typeinfo_cast<GameObjectsFactory::GameObjectConfig*>(
+            object ? object->getUserObject("config"_spr) : nullptr
+        );
+        if (!kittyConfig && object) {
+            kittyConfig = GameObjectsFactory::getGameObjectConfig(object->m_objectID);
+        }
+        if (object && kittyConfig && kittyConfig->m_objectID == KITTY_ORB_ID) {
+            applyFactorySprite(object, KITTY_ORB_ID);
+            log::info("Kitty Orb: applied custom texture after factory ID restoration.");
+        }
+
         // Call custom spawn if available
         if (THIS_CONF) if (auto fn = config->m_spawnObject) fn(
             this, object, delay, remapKeys
