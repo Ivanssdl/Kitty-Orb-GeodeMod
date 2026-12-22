@@ -104,6 +104,9 @@ inline static auto exchangeCustomObjectIDs(
     return replacements;
 }
 
+// Forward declaration: the sprite helper is defined below the factory hooks.
+static inline void applyFactorySprite(GameObject* object, int requestedID);
+
 #include <Geode/modify/GJBaseGameLayer.hpp>
 class $modify(GJBaseGameLayerFactoryExt, GJBaseGameLayer) {
     void spawnObject(GameObject * object, double delay, std::vector<int> const& remapKeys) {
