@@ -192,26 +192,31 @@ class $modify(EffectGameObjectFactoryExt, EffectGameObject) {
 // Geode resources.sprites are standalone PNG textures. Load them with
 // CCSprite::create (not the sprite-frame cache) and reuse the exact display
 // frame Cocos created for that texture.
+// Resolve Kitty Orb through Geode's registered sprite-frame key first.
+// Keep the original loader untouched for every other Game Objects Factory item.
 static inline CCSpriteFrame* loadFactorySpriteFrame(const std::string& spriteName) {
     if (spriteName.empty()) return nullptr;
 
-    cocos2d::CCSprite* sprite = nullptr;
-
-    // Geode's _spr literal is a namespaced resource key, not a filesystem
-    // path. CCSprite::create may resolve that key differently from the
-    // extracted PNG, so load Kitty Orb directly from this mod's resources.
     if (spriteName.find("kitty-orb.png") != std::string::npos) {
-        auto path = Mod::get()->getResourcesDir() / "kitty-orb.png";
-        sprite = CCSprite::create(path.string().c_str());
-    } else {
-        sprite = CCSprite::create(spriteName.c_str());
+        auto sprite = CCSprite::createWithSpriteFrameName(spriteName.c_str());
+        if (!sprite) {
+            auto path = Mod::get()->getResourcesDir() / "kitty-orb.png";
+            sprite = CCSprite::create(path.string().c_str());
+        }
+        if (!sprite) {
+            log::error("Kitty Orb: could not resolve registered sprite '{}'", spriteName);
+            return nullptr;
+        }
+        auto frame = sprite->displayFrame();
+        if (!frame) log::error("Kitty Orb: resolved sprite '{}' has no display frame", spriteName);
+        return frame;
     }
 
+    auto sprite = CCSprite::create(spriteName.c_str());
     if (!sprite) {
         log::error("Game Objects Factory: could not load standalone sprite '{}'", spriteName);
         return nullptr;
     }
-
     auto frame = sprite->displayFrame();
     if (!frame) {
         log::error("Game Objects Factory: standalone sprite '{}' has no display frame", spriteName);
