@@ -189,32 +189,31 @@ class $modify(EffectGameObjectFactoryExt, EffectGameObject) {
     }
 };
 
-// Geode resources.sprites are standalone PNG textures. Load them with
-// CCSprite::create (not the sprite-frame cache) and reuse the exact display
-// frame Cocos created for that texture.
+// Game Objects Factory stores the value returned by Geode's _spr literal.
+// That value is a sprite-frame key, not a filesystem filename, so resolve it
+// through the sprite-frame cache first. Loading it with CCSprite::create()
+// treats the namespaced key as a PNG path and can produce a broken texture.
 static inline CCSpriteFrame* loadFactorySpriteFrame(const std::string& spriteName) {
     if (spriteName.empty()) return nullptr;
 
-    cocos2d::CCSprite* sprite = nullptr;
+    auto frame = CCSpriteFrameCache::get()->spriteFrameByName(spriteName.c_str());
+    if (frame) return frame;
 
-    // Geode's _spr literal is a namespaced resource key, not a filesystem
-    // path. CCSprite::create may resolve that key differently from the
-    // extracted PNG, so load Kitty Orb directly from this mod's resources.
-    if (spriteName.find("kitty-orb.png") != std::string::npos) {
+    // Fallback for configs that contain a plain filename instead of an _spr key.
+    auto sprite = CCSprite::create(spriteName.c_str());
+    if (!sprite && spriteName.find("kitty-orb.png") != std::string::npos) {
         auto path = Mod::get()->getResourcesDir() / "kitty-orb.png";
         sprite = CCSprite::create(path.string().c_str());
-    } else {
-        sprite = CCSprite::create(spriteName.c_str());
     }
 
     if (!sprite) {
-        log::error("Game Objects Factory: could not load standalone sprite '{}'", spriteName);
+        log::error("Game Objects Factory: could not resolve sprite frame '{}'", spriteName);
         return nullptr;
     }
 
-    auto frame = sprite->displayFrame();
+    frame = sprite->displayFrame();
     if (!frame) {
-        log::error("Game Objects Factory: standalone sprite '{}' has no display frame", spriteName);
+        log::error("Game Objects Factory: sprite '{}' has no display frame", spriteName);
     }
     return frame;
 }
