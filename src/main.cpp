@@ -144,11 +144,20 @@ class $modify(KittyWavePlayLayer, PlayLayer) {
 };
 
 $execute {
-    // Register the PNG through Geode's sprite resource system. The _spr
-    // literal resolves to the exact frame name registered for this mod.
+    // Load the mod-owned PNG, then publish its frame under a unique key in
+    // the shared frame cache. This does not overwrite any official GD frame.
+    auto textureSprite = CCSprite::create("kitty-orb.png"_spr);
+    if (!textureSprite || !textureSprite->displayFrame()) {
+        log::error("Kitty Orb: failed to load packaged PNG resource.");
+        return;
+    }
+    auto kittyFrame = textureSprite->displayFrame();
+    CCSpriteFrameCache::get()->addSpriteFrame(kittyFrame, "KittyOrb.png"_spr);
+    log::info("Kitty Orb: registered unique shared frame key '{}'", "KittyOrb.png"_spr);
+
     auto config = GameObjectsFactory::createRingConfig(
         KITTY_ORB_ID,
-        "kitty-orb.png"_spr,
+        "KittyOrb.png"_spr,
         nullptr,
         nullptr,
         "",
