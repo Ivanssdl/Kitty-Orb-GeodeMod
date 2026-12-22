@@ -252,6 +252,11 @@ class $modify(GameObjectFactoryExt, GameObject) {
     void customSetup() {
         GameObject::customSetup();
 
+        // The editor can finish configuring a placed object after createWithKey.
+        // Reapply the registered PNG here as well, after vanilla customSetup,
+        // which may rebuild or replace the object's display frame.
+        applyFactorySprite(this, this->m_objectID);
+
         if (!ALREADY_HAVE_GOF_IMPL) {
             if (THIS_CONF) if (auto fn = config->m_customSetup) fn(this);
         }
