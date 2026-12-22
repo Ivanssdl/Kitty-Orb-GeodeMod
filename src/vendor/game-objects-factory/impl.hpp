@@ -189,23 +189,18 @@ class $modify(EffectGameObjectFactoryExt, EffectGameObject) {
     }
 };
 
-// Kitty Orb is packaged in Geode's generated KittyOrb spritesheet.
-// Use the exact mod-prefixed frame key supplied by the "_spr" literal;
-// do not load a second copy from a filesystem path or the vanilla frame cache.
+// Kitty Orb is registered under a unique name in Cocos' shared
+// CCSpriteFrameCache. This keeps it separate from every vanilla GD frame.
 static inline CCSpriteFrame* loadFactorySpriteFrame(const std::string& spriteName) {
     if (spriteName.empty()) return nullptr;
 
-    if (spriteName.find("kitty-orb.png") != std::string::npos) {
+    if (spriteName.find("KittyOrb.png") != std::string::npos) {
         auto sprite = CCSprite::createWithSpriteFrameName(spriteName.c_str());
         if (!sprite) {
-            log::error("Kitty Orb: Geode spritesheet frame '{}' was not found", spriteName);
+            log::error("Kitty Orb: registered frame '{}' was not found", spriteName);
             return nullptr;
         }
-        auto frame = sprite->displayFrame();
-        if (!frame) {
-            log::error("Kitty Orb: frame '{}' produced no display frame", spriteName);
-        }
-        return frame;
+        return sprite->displayFrame();
     }
 
     // Preserve the original Game Objects Factory path for every other object.
