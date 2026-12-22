@@ -197,31 +197,26 @@ class $modify(EffectGameObjectFactoryExt, EffectGameObject) {
 static inline CCSpriteFrame* loadFactorySpriteFrame(const std::string& spriteName) {
     if (spriteName.empty()) return nullptr;
 
+    // Kitty Orb is a standalone PNG, not a frame supplied by another atlas.
+    // Load the file directly so a same-named cached frame cannot be selected.
     if (spriteName.find("kitty-orb.png") != std::string::npos) {
-        auto sprite = CCSprite::createWithSpriteFrameName(spriteName.c_str());
+        auto path = Mod::get()->getResourcesDir() / "kitty-orb.png";
+        auto sprite = CCSprite::create(path.string().c_str());
         if (!sprite) {
-            auto path = Mod::get()->getResourcesDir() / "kitty-orb.png";
-            sprite = CCSprite::create(path.string().c_str());
-        }
-        if (!sprite) {
-            log::error("Kitty Orb: could not resolve registered sprite '{}'", spriteName);
+            log::error("Kitty Orb: failed to load standalone PNG '{}'", path.string());
             return nullptr;
         }
         auto frame = sprite->displayFrame();
-        if (!frame) log::error("Kitty Orb: resolved sprite '{}' has no display frame", spriteName);
+        if (!frame) {
+            log::error("Kitty Orb: standalone PNG '{}' produced no display frame", path.string());
+        }
         return frame;
     }
 
+    // Preserve the original Game Objects Factory path for every other object.
     auto sprite = CCSprite::create(spriteName.c_str());
-    if (!sprite) {
-        log::error("Game Objects Factory: could not load standalone sprite '{}'", spriteName);
-        return nullptr;
-    }
-    auto frame = sprite->displayFrame();
-    if (!frame) {
-        log::error("Game Objects Factory: standalone sprite '{}' has no display frame", spriteName);
-    }
-    return frame;
+    if (!sprite) return nullptr;
+    return sprite->displayFrame();
 }
 
 // Apply a custom factory sprite after either factory implementation has
