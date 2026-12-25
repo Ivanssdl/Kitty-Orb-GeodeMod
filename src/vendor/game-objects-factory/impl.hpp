@@ -463,9 +463,11 @@ class $modify(EditorUIFactoryExt, EditorUI) {
             }
             newb->setTag(config->m_objectID);
             auto count = tab->m_buttonArray->count();
-            auto insertAt = config->m_tabBarInsertIndex < 0
-                ? count
-                : std::min(static_cast<unsigned int>(config->m_tabBarInsertIndex), count);
+            auto insertAt = count;
+            if (config->m_tabBarInsertIndex >= 0 &&
+                static_cast<unsigned int>(config->m_tabBarInsertIndex) < count) {
+                insertAt = static_cast<unsigned int>(config->m_tabBarInsertIndex);
+            }
             tab->m_buttonArray->insertObject(newb, insertAt);
             tab->reloadItems(
                 GameManager::sharedState()->getIntGameVariable("0049"),
