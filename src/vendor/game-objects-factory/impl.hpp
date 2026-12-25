@@ -414,30 +414,65 @@ class $modify(EditorUIFactoryExt, EditorUI) {
         for (auto config : iter) if (config) {
             if (ALREADY_HAVE_GOF_IMPL && config->m_objectID != KITTY_ORB_ID) continue;
 
-            int idx = config->m_createTabBar;
-            if (idx < 0 || idx >= (int)bars.size()) continue;
-            auto tab = bars[idx];
-            if (!tab || !tab->m_buttonArray) continue;
-
-            // Avoid adding a second Kitty Orb button if the other factory
-            // implementation already inserted it.
+            // First detect whether the factory (or another mod) already placed
+            // this object in any tab. Button tags are object IDs.
             bool alreadyAdded = false;
-            for (auto item : CCArrayExt<CCNode*>(tab->m_buttonArray)) {
-                if (item && item->getTag() == config->m_objectID) {
-                    alreadyAdded = true;
-                    break;
+            for (auto tab : bars) {
+                if (!tab || !tab->m_buttonArray) continue;
+                for (auto item : CCArrayExt<CCNode*>(tab->m_buttonArray)) {
+                    if (item && item->getTag() == config->m_objectID) {
+                        alreadyAdded = true;
+                        break;
+                    }
                 }
+                if (alreadyAdded) break;
             }
             if (alreadyAdded) continue;
 
+            // Do not assume the tab index is identical across GD versions or
+            // third-party factories. Find the tab containing the vanilla
+            // reference object for this config (1594 for the Kitty Orb).
+            EditButtonBar* tab = nullptr;
+            for (auto candidate : bars) {
+                if (!candidate || !candidate->m_buttonArray) continue;
+                for (auto item : CCArrayExt<CCNode*>(candidate->m_buttonArray)) {
+                    if (item && item->getTag() == config->m_refObjectID) {
+                        tab = candidate;
+                        break;
+                    }
+                }
+                if (tab) break;
+            }
+
+            // Keep the factory's configured tab as a fallback if the base
+            // object's button is not represented by a tagged menu item.
+            if (!tab) {
+                int idx = config->m_createTabBar;
+                if (idx >= 0 && idx < (int)bars.size()) tab = bars[idx];
+            }
+            if (!tab || !tab->m_buttonArray) {
+                log::warn("Kitty Orb: could not locate editor tab for object {}; available tabs: {}",
+                    config->m_objectID, bars.size());
+                continue;
+            }
+
             auto newb = this->getCreateBtn(config->m_objectID, config->m_createBtnBg);
+            if (!newb) {
+                log::error("Kitty Orb: EditorUI::getCreateBtn returned null.");
+                continue;
+            }
             newb->setTag(config->m_objectID);
-            if (config->m_tabBarInsertIndex == -1) tab->m_buttonArray->addObject(newb);
-            else tab->m_buttonArray->insertObject(newb, config->m_tabBarInsertIndex);
+            auto count = tab->m_buttonArray->count();
+            auto insertAt = config->m_tabBarInsertIndex < 0
+                ? count
+                : std::min(static_cast<unsigned int>(config->m_tabBarInsertIndex), count);
+            tab->m_buttonArray->insertObject(newb, insertAt);
             tab->reloadItems(
                 GameManager::sharedState()->getIntGameVariable("0049"),
                 GameManager::sharedState()->getIntGameVariable("0050")
             );
+            log::info("Kitty Orb: inserted editor button into tab (object {}, ref {}, index {}).",
+                config->m_objectID, config->m_refObjectID, insertAt);
         }
     }
 };
