@@ -401,28 +401,43 @@ class $modify(EditorUIFactoryExt, EditorUI) {
     }
 
     void setupCreateMenu() {
-        if (ALREADY_HAVE_GOF_IMPL) return EditorUI::setupCreateMenu();
-
         EditorUI::setupCreateMenu();
 
-        // Add all registered custom objects to appropriate tabs
+        // If another Game Objects Factory implementation owns the shared
+        // manager, it may not add configs registered by this mod. In that
+        // case, add only Kitty Orb here; otherwise add every registered item.
         auto registry = GameObjectsFactory::getRegistry();
-        if (registry && registry->getChildrenCount()) {
-            CCArrayExt<GameObjectsFactory::GameObjectConfig*> iter = registry->getChildren();
-            for (auto config : iter) if (config) {
-                auto bars = CCArrayExt<EditButtonBar*>(m_createButtonBars);
-                int idx = config->m_createTabBar;
-                if (idx < 0 || idx >= (int)bars.size()) continue;
-                if (auto tab = bars[idx]) {
-                    auto newb = this->getCreateBtn(config->m_objectID, config->m_createBtnBg);
-                    if (config->m_tabBarInsertIndex == -1) tab->m_buttonArray->addObject(newb);
-                    else tab->m_buttonArray->insertObject(newb, config->m_tabBarInsertIndex);
-                    tab->reloadItems(
-                        GameManager::sharedState()->getIntGameVariable("0049"),
-                        GameManager::sharedState()->getIntGameVariable("0050")
-                    );
+        if (!registry || !registry->getChildrenCount()) return;
+
+        auto bars = CCArrayExt<EditButtonBar*>(m_createButtonBars);
+        CCArrayExt<GameObjectsFactory::GameObjectConfig*> iter = registry->getChildren();
+        for (auto config : iter) if (config) {
+            if (ALREADY_HAVE_GOF_IMPL && config->m_objectID != KITTY_ORB_ID) continue;
+
+            int idx = config->m_createTabBar;
+            if (idx < 0 || idx >= (int)bars.size()) continue;
+            auto tab = bars[idx];
+            if (!tab || !tab->m_buttonArray) continue;
+
+            // Avoid adding a second Kitty Orb button if the other factory
+            // implementation already inserted it.
+            bool alreadyAdded = false;
+            for (auto item : CCArrayExt<CCNode*>(tab->m_buttonArray)) {
+                if (item && item->getTag() == config->m_objectID) {
+                    alreadyAdded = true;
+                    break;
                 }
             }
+            if (alreadyAdded) continue;
+
+            auto newb = this->getCreateBtn(config->m_objectID, config->m_createBtnBg);
+            newb->setTag(config->m_objectID);
+            if (config->m_tabBarInsertIndex == -1) tab->m_buttonArray->addObject(newb);
+            else tab->m_buttonArray->insertObject(newb, config->m_tabBarInsertIndex);
+            tab->reloadItems(
+                GameManager::sharedState()->getIntGameVariable("0049"),
+                GameManager::sharedState()->getIntGameVariable("0050")
+            );
         }
     }
 };
