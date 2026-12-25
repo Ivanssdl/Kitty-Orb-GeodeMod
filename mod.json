@@ -1,6 +1,5 @@
 {
   "geode": "6.1.0",
-  "early-load": true,
   "gd": {
     "win": "2.2091",
     "mac": "2.2091",
